@@ -2,6 +2,7 @@ import {
   addDoc,
   arrayUnion,
   collection,
+  deleteField,
   doc,
   getDocs,
   limit,
@@ -64,6 +65,7 @@ export interface ReliefResource {
   stateCode?: string;
   stateName: string;
   city: string;
+  area?: string;
   lat: number;
   lng: number;
   phone: string;
@@ -80,10 +82,21 @@ export interface ResourceInput {
   stateCode?: string;
   stateName: string;
   city: string;
+  area?: string;
   lat: number;
   lng: number;
   phone: string;
   active: boolean;
+}
+
+export function formatResourceLocation(
+  resource: Pick<ReliefResource, 'area' | 'city' | 'stateName'>
+): string {
+  const area = resource.area?.trim() ?? '';
+  if (area) {
+    return `${area}, ${resource.city}, ${resource.stateName}`;
+  }
+  return `${resource.city}, ${resource.stateName}`;
 }
 
 export interface ResourceAssignment {
@@ -294,6 +307,11 @@ export async function createResource(userId: string, input: ResourceInput): Prom
     updatedAt: serverTimestamp(),
   };
 
+  const cleanArea = sanitizeString(input.area ?? '', 150);
+  if (cleanArea) {
+    payload.area = cleanArea;
+  }
+
   if (input.stateCode && input.stateCode.trim().length >= 2) {
     payload.stateCode = sanitizeString(input.stateCode.toUpperCase(), FIELD_LIMITS.scopeStateCodeMax);
   }
@@ -313,6 +331,7 @@ export async function updateResource(
   const ref = doc(db, RESOURCES_COLLECTION, resourceId);
   const path = `${RESOURCES_COLLECTION}/${resourceId}`;
   const requestedTotal = Math.max(0, Math.min(1000000, Math.floor(input.total)));
+  const cleanArea = sanitizeString(input.area ?? '', 150);
 
   try {
     await runTransaction(db, async (tx) => {
@@ -334,6 +353,7 @@ export async function updateResource(
         available: nextAvailable,
         stateName: sanitizeString(input.stateName, FIELD_LIMITS.scopeStateMax),
         city: sanitizeString(input.city, FIELD_LIMITS.scopeCityMax),
+        area: cleanArea ? cleanArea : deleteField(),
         lat: Number(input.lat.toFixed(6)),
         lng: Number(input.lng.toFixed(6)),
         phone: input.phone,

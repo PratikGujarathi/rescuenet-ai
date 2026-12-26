@@ -416,6 +416,10 @@
     "reactivate": "Reactivate",
     "mapPinLabel": "Resource location pin (required)",
     "mapPinHint": "Tap the map or drag the pin to mark where this resource is stationed.",
+    "areaLabel": "Area / landmark",
+    "areaPlaceholder": "e.g. Majura Gate or Near Civil Hospital",
+    "areaHint": "Auto-filled from map search or pin placement. You can edit it anytime.",
+    "areaLookingUp": "Looking up area name...",
     "saveButton": "Save resource",
     "types": {
       "rescue_boat": "Rescue boat",
@@ -476,6 +480,19 @@
     "assignSuccess": "Resource assigned successfully.",
     "unassignSuccess": "Resource unassigned and returned to stock.",
     "citizenAssignedLabel": "Assigned support"
+  },
+  "mapSearch": {
+    "label": "Search area or landmark",
+    "placeholder": "Search area or landmark",
+    "button": "Search",
+    "searching": "Searching...",
+    "clear": "Clear search",
+    "resultsLabel": "Search results",
+    "emptyQuery": "Type an area or landmark name to search.",
+    "noResults": "No matching place found. Try typing a nearby area or tap the map to place the pin.",
+    "error": "Could not search right now. Please try again or tap the map to place the pin.",
+    "movedToPin": "Pin moved to the selected place. You can drag it to adjust.",
+    "attribution": "Search data © OpenStreetMap contributors (Nominatim)."
   },
   "common": {
     "notFoundTitle": "Page not found",

@@ -404,6 +404,9 @@ export function RequestHelpPage() {
               interactive
               heightClass="h-72 sm:h-80"
               ariaLabel={t('requestForm.mapLabel')}
+              searchCity={location.isOtherCity ? location.customCity.trim() : location.city.trim()}
+              searchState={location.stateName.trim()}
+              searchStateCode={location.stateCode.trim()}
             />
 
             <div className="flex items-center gap-2 text-xs text-slate-600 tabular-nums">

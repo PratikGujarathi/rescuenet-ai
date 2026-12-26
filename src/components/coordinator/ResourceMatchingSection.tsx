@@ -19,6 +19,7 @@ import {
   CATEGORY_TO_RESOURCE_TYPE,
   fetchMatchReason,
   formatDistance,
+  formatResourceLocation,
   getTopMatchingResources,
   isReturnableResourceType,
   RESOURCE_TYPES,
@@ -252,6 +253,10 @@ export function ResourceMatchingSection({
             {activeAssignments.map((asg) => {
               const isBusy = unassigningId === asg.id;
               const isConfirming = confirmUnassignId === asg.id;
+              const linkedResource = resources.find((r) => r.id === asg.resourceId);
+              const locationLabel = linkedResource
+                ? formatResourceLocation(linkedResource)
+                : `${asg.city}, ${asg.stateName}`;
               return (
                 <li
                   key={asg.id}
@@ -263,6 +268,10 @@ export function ResourceMatchingSection({
                       <span className="font-normal text-slate-500">
                         ({t(`resources.types.${asg.resourceType}`)})
                       </span>
+                    </p>
+                    <p className="inline-flex items-center gap-1 text-slate-600">
+                      <MapPin className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
+                      <span>{locationLabel}</span>
                     </p>
                     <p className="text-slate-600 tabular-nums">
                       {t('matching.assignedQty', { count: asg.quantity })} ·{' '}
@@ -363,6 +372,7 @@ export function ResourceMatchingSection({
                             })}
                           </span>
                         </div>
+                        <p className="text-xs text-slate-500">{formatResourceLocation(resource)}</p>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">

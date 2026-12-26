@@ -584,6 +584,7 @@ service cloud.firestore {
           'stateCode',
           'stateName',
           'city',
+          'area',
           'lat',
           'lng',
           'phone',
@@ -599,6 +600,7 @@ service cloud.firestore {
         && (!('stateCode' in data) || (data.stateCode is string && data.stateCode.size() >= 2 && data.stateCode.size() <= 5))
         && data.stateName is string && data.stateName.size() >= 2 && data.stateName.size() <= 80
         && data.city is string && data.city.size() >= 1 && data.city.size() <= 100
+        && (!('area' in data) || (data.area is string && data.area.size() <= 150))
         && isValidNumber(data.lat, -90, 90)
         && isValidNumber(data.lng, -180, 180)
         && data.phone is string && data.phone.size() == 13 && data.phone.matches('^\\+91[6-9][0-9]{9}$')

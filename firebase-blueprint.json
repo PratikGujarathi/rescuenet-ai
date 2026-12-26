@@ -330,6 +330,7 @@
         "stateCode": { "type": "string", "minLength": 2, "maxLength": 5 },
         "stateName": { "type": "string", "minLength": 2, "maxLength": 80 },
         "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "area": { "type": "string", "maxLength": 150 },
         "lat": { "type": "number" },
         "lng": { "type": "number" },
         "phone": { "type": "string", "pattern": "^\\+91[6-9][0-9]{9}$" },

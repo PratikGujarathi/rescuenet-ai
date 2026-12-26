@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
@@ -28,6 +28,7 @@ import { extractFirestoreErrorCode } from '../../lib/firebase';
 import type { UserProfile } from '../../lib/userService';
 import {
   createResource,
+  formatResourceLocation,
   isReturnableResourceType,
   RESOURCE_TYPES,
   setResourceActive,
@@ -58,6 +59,9 @@ export function ResourcesTab({ profile, userId, resources, loading }: ResourcesT
   const [totalStr, setTotalStr] = useState('1');
   const [phone, setPhone] = useState('');
   const [location, setLocation] = useState<IndiaLocationValue>(EMPTY_INDIA_LOCATION);
+  const [area, setArea] = useState('');
+  const [areaLookingUp, setAreaLookingUp] = useState(false);
+  const areaEditedManuallyRef = useRef(false);
   const [wholeStateCities, setWholeStateCities] = useState<LocationOption[]>([]);
   const [loadingCities, setLoadingCities] = useState(false);
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
@@ -106,6 +110,9 @@ export function ResourcesTab({ profile, userId, resources, loading }: ResourcesT
     setType('rescue_boat');
     setTotalStr('1');
     setPhone('');
+    setArea('');
+    setAreaLookingUp(false);
+    areaEditedManuallyRef.current = false;
     setPin(null);
     setFormError(null);
     if (isCityCoordinator && profile.scopeState && profile.scopeCity) {
@@ -136,6 +143,9 @@ export function ResourcesTab({ profile, userId, resources, loading }: ResourcesT
     setType(res.type);
     setTotalStr(String(res.total));
     setPhone(res.phone);
+    setArea(res.area ?? '');
+    setAreaLookingUp(false);
+    areaEditedManuallyRef.current = Boolean(res.area);
     setPin({ lat: res.lat, lng: res.lng });
     setFormError(null);
     setLocation({
@@ -222,6 +232,7 @@ export function ResourcesTab({ profile, userId, resources, loading }: ResourcesT
         stateCode: location.stateCode || editing?.stateCode || undefined,
         stateName: resolvedStateName,
         city: resolvedCity,
+        area: area.trim().slice(0, 150),
         lat: pin.lat,
         lng: pin.lng,
         phone: normalizedPhone,
@@ -373,9 +384,7 @@ export function ResourcesTab({ profile, userId, resources, loading }: ResourcesT
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
                   <span className="inline-flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
-                    <span>
-                      {res.city}, {res.stateName}
-                    </span>
+                    <span>{formatResourceLocation(res)}</span>
                   </span>
                   <a
                     href={`tel:${res.phone}`}
@@ -590,15 +599,58 @@ export function ResourcesTab({ profile, userId, resources, loading }: ResourcesT
                 </div>
               )}
 
+              <label className="block space-y-1.5 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-slate-800">{t('resources.areaLabel')}</span>
+                  <span className="text-xs text-slate-500 tabular-nums">{area.length}/150</span>
+                </div>
+                <input
+                  type="text"
+                  maxLength={150}
+                  value={area}
+                  onChange={(e) => {
+                    areaEditedManuallyRef.current = true;
+                    setArea(e.target.value);
+                  }}
+                  placeholder={t('resources.areaPlaceholder')}
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-800/30"
+                />
+                <span className="block text-xs text-slate-500">
+                  {areaLookingUp ? t('resources.areaLookingUp') : t('resources.areaHint')}
+                </span>
+              </label>
+
               <div className="space-y-1.5">
                 <p className="text-sm font-medium text-slate-800">{t('resources.mapPinLabel')}</p>
                 <p className="text-xs text-slate-500">{t('resources.mapPinHint')}</p>
                 <LeafletPinMap
                   value={pin}
-                  onChange={setPin}
+                  onChange={(coords) => {
+                    // Moving the pin allows reverse geocoding to refresh the area label
+                    areaEditedManuallyRef.current = false;
+                    setPin(coords);
+                  }}
+                  onPlaceNameResolved={(resolvedArea, source) => {
+                    if (source === 'search') {
+                      areaEditedManuallyRef.current = false;
+                      setArea(resolvedArea.slice(0, 150));
+                    } else if (!areaEditedManuallyRef.current) {
+                      setArea(resolvedArea.slice(0, 150));
+                    }
+                  }}
+                  onReverseLookupStateChange={setAreaLookingUp}
                   interactive
                   heightClass="h-56"
                   ariaLabel={t('resources.mapPinLabel')}
+                  searchCity={
+                    isCityCoordinator
+                      ? (profile.scopeCity ?? '').trim()
+                      : location.isOtherCity
+                        ? location.customCity.trim()
+                        : location.city.trim()
+                  }
+                  searchState={isAdmin ? location.stateName.trim() : (profile.scopeState ?? '').trim()}
+                  searchStateCode={location.stateCode || editing?.stateCode || ''}
                 />
                 {pin && (
                   <p className="text-xs text-slate-500 tabular-nums">
