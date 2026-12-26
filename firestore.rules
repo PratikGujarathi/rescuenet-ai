@@ -1,0 +1,724 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function userDocPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function userData() {
+      return get(userDocPath(request.auth.uid)).data;
+    }
+
+    // Admin check strictly from users/{request.auth.uid}.role (no hardcoded emails)
+    function isAdmin() {
+      return isEmailVerified()
+        && exists(userDocPath(request.auth.uid))
+        && userData().get('role', '') == 'admin';
+    }
+
+    function isCoordinatorInScope(data) {
+      return isEmailVerified()
+        && exists(userDocPath(request.auth.uid))
+        && userData().get('role', '') == 'coordinator'
+        && userData().get('scopeState', '') != ''
+        && userData().get('scopeState', '') == data.get('stateName', '')
+        && (
+          userData().get('scopeCity', '') == ''
+          || userData().get('scopeCity', '') == data.get('city', '')
+        );
+    }
+
+    function isValidNumber(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isValidFlags(flags) {
+      return flags is map
+        && flags.keys().hasAll(['lifeInDanger', 'medicalNeed', 'vulnerableGroup'])
+        && flags.keys().hasOnly(['lifeInDanger', 'medicalNeed', 'vulnerableGroup'])
+        && flags.lifeInDanger is bool
+        && flags.medicalNeed is bool
+        && flags.vulnerableGroup is bool;
+    }
+
+    function isValidHistoryEntry(entry) {
+      return entry is map
+        && entry.keys().hasAll(['status', 'changedBy', 'at'])
+        && entry.keys().hasOnly(['status', 'changedBy', 'at'])
+        && entry.status in ['pending', 'assigned', 'resolved', 'cancelled']
+        && isValidId(entry.changedBy)
+        && entry.at is timestamp;
+    }
+
+    function isValidLocalizedReason(reason) {
+      return reason is map
+        && reason.keys().hasAll(['en', 'hi', 'gu'])
+        && reason.keys().hasOnly(['en', 'hi', 'gu'])
+        && reason.en is string && reason.en.size() >= 1 && reason.en.size() <= 500
+        && reason.hi is string && reason.hi.size() >= 1 && reason.hi.size() <= 500
+        && reason.gu is string && reason.gu.size() >= 1 && reason.gu.size() <= 500;
+    }
+
+    function isValidAnalysis(analysis) {
+      return analysis is map
+        && analysis.keys().hasAll([
+          'source',
+          'needsReview',
+          'dangerToLife',
+          'medicalNeed',
+          'vulnerablePeople',
+          'reason',
+          'analyzedBy',
+          'analyzedAt'
+        ])
+        && analysis.keys().hasOnly([
+          'source',
+          'needsReview',
+          'dangerToLife',
+          'medicalNeed',
+          'vulnerablePeople',
+          'reason',
+          'analyzedBy',
+          'analyzedAt',
+          'model',
+          'errorCode'
+        ])
+        && analysis.source in ['gemini', 'fallback']
+        && analysis.needsReview is bool
+        && analysis.dangerToLife is bool
+        && analysis.medicalNeed is bool
+        && analysis.vulnerablePeople is bool
+        && isValidLocalizedReason(analysis.reason)
+        && isValidId(analysis.analyzedBy)
+        && analysis.analyzedAt is timestamp
+        && (analysis.get('model', null) == null || (analysis.model is string && analysis.model.size() <= 80))
+        && (analysis.get('errorCode', null) == null || (analysis.errorCode is string && analysis.errorCode.size() <= 40));
+    }
+
+    function isValidPriorityOverride(overrideData) {
+      return overrideData is map
+        && overrideData.keys().hasAll(['priority', 'reason', 'overriddenBy', 'overriddenAt'])
+        && overrideData.keys().hasOnly(['priority', 'reason', 'overriddenBy', 'overriddenAt'])
+        && overrideData.priority in ['critical', 'high', 'medium', 'low']
+        && overrideData.reason is string && overrideData.reason.size() >= 3 && overrideData.reason.size() <= 400
+        && isValidId(overrideData.overriddenBy)
+        && overrideData.overriddenAt is timestamp;
+    }
+
+    // Helper: owner cancel or coordinator/admin status transition (validates only touched keys)
+    function isValidStatusTransition(nextData, prevData) {
+      return nextData.diff(prevData).affectedKeys().hasOnly(['status', 'updatedAt', 'statusHistory'])
+        && nextData.status in ['pending', 'assigned', 'resolved', 'cancelled']
+        && nextData.updatedAt == request.time
+        && nextData.statusHistory is list
+        && nextData.statusHistory.size() <= 20
+        && prevData.get('statusHistory', []) is list
+        && nextData.statusHistory.size() == prevData.get('statusHistory', []).size() + 1
+        && isValidHistoryEntry(nextData.statusHistory[nextData.statusHistory.size() - 1])
+        && nextData.statusHistory[nextData.statusHistory.size() - 1].status == nextData.status
+        && nextData.statusHistory[nextData.statusHistory.size() - 1].changedBy == request.auth.uid;
+    }
+
+    // Helper: triage analysis save (only category, priority, priorityScore, analysis, updatedAt may change)
+    function isValidAnalysisUpdate(nextData, prevData) {
+      return nextData.diff(prevData).affectedKeys().hasOnly([
+          'category',
+          'priority',
+          'priorityScore',
+          'analysis',
+          'updatedAt'
+        ])
+        && nextData.category in ['rescue', 'medical', 'food', 'water', 'shelter', 'blocked_road', 'other']
+        && nextData.priority in ['critical', 'high', 'medium', 'low']
+        && nextData.priorityScore is int
+        && nextData.priorityScore >= 0
+        && nextData.priorityScore <= 100
+        && isValidAnalysis(nextData.analysis)
+        && nextData.analysis.analyzedBy == request.auth.uid
+        && nextData.analysis.analyzedAt == request.time
+        && nextData.updatedAt == request.time;
+    }
+
+    // Helper: manual priority override (only priority, priorityOverride, updatedAt may change)
+    function isValidPriorityOverrideUpdate(nextData, prevData) {
+      return nextData.diff(prevData).affectedKeys().hasOnly([
+          'priority',
+          'priorityOverride',
+          'updatedAt'
+        ])
+        && nextData.priority in ['critical', 'high', 'medium', 'low']
+        && isValidPriorityOverride(nextData.priorityOverride)
+        && nextData.priorityOverride.priority == nextData.priority
+        && nextData.priorityOverride.overriddenBy == request.auth.uid
+        && nextData.priorityOverride.overriddenAt == request.time
+        && nextData.updatedAt == request.time;
+    }
+
+    function isValidRequestFields(data) {
+      return data.keys().hasAll([
+          'shortId',
+          'userId',
+          'description',
+          'peopleCount',
+          'phone',
+          'stateCode',
+          'stateName',
+          'city',
+          'landmark',
+          'lat',
+          'lng',
+          'flags',
+          'status',
+          'priority',
+          'category',
+          'createdAt',
+          'updatedAt',
+          'statusHistory'
+        ])
+        && data.keys().hasOnly([
+          'shortId',
+          'userId',
+          'description',
+          'peopleCount',
+          'phone',
+          'stateCode',
+          'stateName',
+          'city',
+          'landmark',
+          'lat',
+          'lng',
+          'flags',
+          'status',
+          'priority',
+          'category',
+          'priorityScore',
+          'analysis',
+          'priorityOverride',
+          'createdAt',
+          'updatedAt',
+          'statusHistory'
+        ])
+        && data.shortId is string && data.shortId.size() == 9 && data.shortId.matches('^RN-[A-Z0-9]{6}$')
+        && isValidId(data.userId)
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 1000
+        && data.peopleCount is int && data.peopleCount >= 1 && data.peopleCount <= 1000
+        && data.phone is string && data.phone.size() == 13 && data.phone.matches('^\\+91[6-9][0-9]{9}$')
+        && data.stateCode is string && data.stateCode.size() >= 2 && data.stateCode.size() <= 5 && data.stateCode.matches('^[A-Z]{2,5}$')
+        && data.stateName is string && data.stateName.size() >= 2 && data.stateName.size() <= 80
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 100
+        && data.landmark is string && data.landmark.size() <= 200
+        && isValidNumber(data.lat, -90, 90)
+        && isValidNumber(data.lng, -180, 180)
+        && isValidFlags(data.flags)
+        && data.status in ['pending', 'assigned', 'resolved', 'cancelled']
+        && (data.get('priority', null) == null || data.priority in ['critical', 'high', 'medium', 'low'])
+        && (data.get('category', null) == null || data.category in ['rescue', 'medical', 'food', 'water', 'shelter', 'blocked_road', 'other'])
+        && (data.get('priorityScore', null) == null || (data.priorityScore is int && data.priorityScore >= 0 && data.priorityScore <= 100))
+        && (data.get('analysis', null) == null || isValidAnalysis(data.analysis))
+        && (data.get('priorityOverride', null) == null || isValidPriorityOverride(data.priorityOverride))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.statusHistory is list
+        && data.statusHistory.size() >= 1
+        && data.statusHistory.size() <= 20
+        && isValidHistoryEntry(data.statusHistory[0])
+        && isValidHistoryEntry(data.statusHistory[data.statusHistory.size() - 1]);
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalTimestamp(data, field) {
+      return !(field in data) || (data[field] is timestamp);
+    }
+
+    function isValidUserFields(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'role', 'createdAt'])
+        && data.keys().hasOnly([
+          'uid',
+          'name',
+          'email',
+          'photoURL',
+          'role',
+          'scopeState',
+          'scopeCity',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && isOptionalString(data, 'photoURL', 500)
+        && data.role in ['citizen', 'coordinator', 'admin']
+        && isOptionalString(data, 'scopeState', 80)
+        && isOptionalString(data, 'scopeCity', 100)
+        && data.createdAt is timestamp
+        && isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidApplicationFields(data) {
+      return data.keys().hasAll([
+          'uid',
+          'applicantName',
+          'applicantEmail',
+          'organizationName',
+          'organizationId',
+          'scopeState',
+          'scopeStateCode',
+          'scopeCity',
+          'wholeState',
+          'phone',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'applicantName',
+          'applicantEmail',
+          'organizationName',
+          'organizationId',
+          'scopeState',
+          'scopeStateCode',
+          'scopeCity',
+          'wholeState',
+          'phone',
+          'status',
+          'reviewNote',
+          'reviewedBy',
+          'reviewedAt',
+          'removedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.applicantName is string && data.applicantName.size() >= 1 && data.applicantName.size() <= 120
+        && data.applicantEmail is string && data.applicantEmail.size() >= 3 && data.applicantEmail.size() <= 200
+        && data.organizationName is string && data.organizationName.size() >= 2 && data.organizationName.size() <= 160
+        && data.organizationId is string && data.organizationId.size() >= 2 && data.organizationId.size() <= 80
+        && data.scopeState is string && data.scopeState.size() >= 2 && data.scopeState.size() <= 80
+        && data.scopeStateCode is string && data.scopeStateCode.size() >= 2 && data.scopeStateCode.size() <= 5 && data.scopeStateCode.matches('^[A-Z]{2,5}$')
+        && data.scopeCity is string && data.scopeCity.size() <= 100
+        && data.wholeState is bool
+        && ((data.wholeState == true && data.scopeCity == '') || (data.wholeState == false && data.scopeCity.size() >= 1))
+        && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20 && data.phone.matches('^[+0-9][0-9\\s\\-()]{6,19}$')
+        && data.status in ['pending', 'approved', 'rejected', 'removed']
+        && isOptionalString(data, 'reviewNote', 400)
+        && (!('reviewedBy' in data) || isValidId(data.reviewedBy))
+        && isOptionalTimestamp(data, 'reviewedAt')
+        && isOptionalTimestamp(data, 'removedAt')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      // Owner or admin can read a specific profile document
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // Only admin can list user documents (protects user PII from enumeration)
+      allow list: if isAdmin();
+
+      // User can create only their own document as citizen with no scope fields
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserFields(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().role == 'citizen'
+        && !('scopeState' in incoming())
+        && !('scopeCity' in incoming())
+        && incoming().createdAt == request.time
+        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
+
+      // Update: validation helper runs first; split into explicit owner vs admin actions
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && isValidUserFields(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Action 1: Owner updates only display metadata; never role or scope
+          (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'photoURL', 'updatedAt'])
+            && incoming().role == existing().role
+            && incoming().get('scopeState', '') == existing().get('scopeState', '')
+            && incoming().get('scopeCity', '') == existing().get('scopeCity', '')
+            && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time)
+          )
+          ||
+          // Action 2: Admin updates role and geographic scope
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'scopeState', 'scopeCity', 'updatedAt'])
+            && incoming().updatedAt == request.time
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    match /coordinatorApplications/{userId} {
+      // Applicant (owner) or admin can read a single application
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // Only admin can list applications
+      allow list: if isAdmin();
+
+      // Applicant can create their own application strictly as pending without review or removal fields
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidApplicationFields(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().applicantEmail == request.auth.token.email
+        && incoming().status == 'pending'
+        && !('reviewedBy' in incoming())
+        && !('reviewedAt' in incoming())
+        && !('reviewNote' in incoming())
+        && !('removedAt' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Update: validation helper runs first; split into resubmit vs admin review/remove
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && isValidApplicationFields(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Owner resubmits as pending from rejected, removed, or stale approved (role is citizen)
+          (
+            isOwner(userId)
+            && (
+              existing().status in ['rejected', 'removed']
+              || (
+                existing().status == 'approved'
+                && exists(userDocPath(userId))
+                && get(userDocPath(userId)).data.role == 'citizen'
+              )
+            )
+            && incoming().status == 'pending'
+            && incoming().applicantEmail == request.auth.token.email
+            && !('reviewedBy' in incoming())
+            && !('reviewedAt' in incoming())
+            && !('reviewNote' in incoming())
+            && !('removedAt' in incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'applicantName',
+              'applicantEmail',
+              'organizationName',
+              'organizationId',
+              'scopeState',
+              'scopeStateCode',
+              'scopeCity',
+              'wholeState',
+              'phone',
+              'status',
+              'reviewedBy',
+              'reviewedAt',
+              'reviewNote',
+              'removedAt',
+              'updatedAt'
+            ])
+          )
+          ||
+          // Action 2: Admin approves, rejects, or marks removed atomically with user role sync
+          (
+            isAdmin()
+            && incoming().status in ['approved', 'rejected', 'removed']
+            && incoming().reviewedBy == request.auth.uid
+            && incoming().reviewedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'reviewedBy',
+              'reviewedAt',
+              'reviewNote',
+              'removedAt',
+              'updatedAt'
+            ])
+            && (
+              incoming().status != 'approved'
+              || getAfter(userDocPath(userId)).data.role == 'coordinator'
+            )
+            && (
+              incoming().status != 'removed'
+              || (
+                incoming().removedAt == request.time
+                && getAfter(userDocPath(userId)).data.role == 'citizen'
+              )
+            )
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    match /requests/{requestId} {
+      // Owner, scoped coordinator, or admin can read a single request
+      allow get: if isSignedIn() && isValidId(requestId) && (
+        isOwner(existing().userId)
+        || isCoordinatorInScope(existing())
+        || isAdmin()
+      );
+
+      // List queries must satisfy ownership, coordinator scope, or admin access
+      allow list: if isSignedIn() && (
+        isAdmin()
+        || existing().userId == request.auth.uid
+        || isCoordinatorInScope(existing())
+      );
+
+      // Authenticated verified users create only their own pending request with null priority/category and no analysis fields
+      allow create: if isEmailVerified()
+        && isValidId(requestId)
+        && isValidRequestFields(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().priority == null
+        && incoming().category == null
+        && !('priorityScore' in incoming())
+        && !('analysis' in incoming())
+        && !('priorityOverride' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().statusHistory.size() == 1
+        && incoming().statusHistory[0].status == 'pending'
+        && incoming().statusHistory[0].changedBy == request.auth.uid;
+
+      // Update: validate strictly per action so untouched legacy Step 3 fields never cause false denials
+      // affectedKeys().hasOnly(...) mathematically guarantees all other fields remain immutable
+      allow update: if isEmailVerified()
+        && isValidId(requestId)
+        && (
+          // Action 1: Owner may only cancel while pending
+          (
+            isOwner(existing().get('userId', ''))
+            && existing().get('status', '') == 'pending'
+            && incoming().status == 'cancelled'
+            && isValidStatusTransition(incoming(), existing())
+          )
+          ||
+          // Action 2: Coordinator in scope or admin may change status and append statusHistory
+          (
+            (isAdmin() || isCoordinatorInScope(existing()))
+            && isValidStatusTransition(incoming(), existing())
+          )
+          ||
+          // Action 3: Coordinator in scope or admin may save triage analysis and computed score
+          (
+            (isAdmin() || isCoordinatorInScope(existing()))
+            && isValidAnalysisUpdate(incoming(), existing())
+          )
+          ||
+          // Action 4: Coordinator in scope or admin may manually override priority with a required reason
+          (
+            (isAdmin() || isCoordinatorInScope(existing()))
+            && isValidPriorityOverrideUpdate(incoming(), existing())
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // Step 5 helpers (kept minimal to stay well within rule evaluation limits)
+    function isValidResourceType(val) {
+      return val in ['rescue_boat', 'medical_team', 'food_packets', 'drinking_water', 'shelter_kit'];
+    }
+
+    function isValidResourceFields(data) {
+      return data.keys().hasAll([
+          'name',
+          'type',
+          'total',
+          'available',
+          'stateName',
+          'city',
+          'lat',
+          'lng',
+          'phone',
+          'active',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'type',
+          'total',
+          'available',
+          'stateCode',
+          'stateName',
+          'city',
+          'lat',
+          'lng',
+          'phone',
+          'active',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && isValidResourceType(data.type)
+        && data.total is int && data.total >= 0 && data.total <= 1000000
+        && data.available is int && data.available >= 0 && data.available <= data.total
+        && (!('stateCode' in data) || (data.stateCode is string && data.stateCode.size() >= 2 && data.stateCode.size() <= 5))
+        && data.stateName is string && data.stateName.size() >= 2 && data.stateName.size() <= 80
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 100
+        && isValidNumber(data.lat, -90, 90)
+        && isValidNumber(data.lng, -180, 180)
+        && data.phone is string && data.phone.size() == 13 && data.phone.matches('^\\+91[6-9][0-9]{9}$')
+        && data.active is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssignmentFields(data) {
+      return data.keys().hasAll([
+          'requestId',
+          'requestShortId',
+          'requestOwnerId',
+          'resourceId',
+          'resourceName',
+          'resourceType',
+          'quantity',
+          'status',
+          'stateName',
+          'city',
+          'assignedBy',
+          'assignedAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'requestId',
+          'requestShortId',
+          'requestOwnerId',
+          'resourceId',
+          'resourceName',
+          'resourceType',
+          'quantity',
+          'status',
+          'stateName',
+          'city',
+          'assignedBy',
+          'assignedAt',
+          'resolvedAt',
+          'unassignedAt',
+          'updatedAt'
+        ])
+        && isValidId(data.requestId)
+        && data.requestShortId is string && data.requestShortId.size() == 9
+        && isValidId(data.requestOwnerId)
+        && isValidId(data.resourceId)
+        && data.resourceName is string && data.resourceName.size() >= 2 && data.resourceName.size() <= 120
+        && isValidResourceType(data.resourceType)
+        && data.quantity is int && data.quantity >= 1 && data.quantity <= 1000000
+        && data.status in ['active', 'returned', 'consumed', 'unassigned']
+        && data.stateName is string && data.stateName.size() >= 2 && data.stateName.size() <= 80
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 100
+        && isValidId(data.assignedBy)
+        && data.assignedAt is timestamp
+        && isOptionalTimestamp(data, 'resolvedAt')
+        && isOptionalTimestamp(data, 'unassignedAt')
+        && data.updatedAt is timestamp;
+    }
+
+    match /resources/{resourceId} {
+      // Only admin and coordinators in scope can read resources
+      allow get, list: if isSignedIn() && (
+        isAdmin()
+        || isCoordinatorInScope(existing())
+      );
+
+      // Only admin and coordinators in scope can create resources
+      allow create: if isEmailVerified()
+        && isValidId(resourceId)
+        && (isAdmin() || isCoordinatorInScope(incoming()))
+        && isValidResourceFields(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Only admin and coordinators in scope can edit, adjust stock, or deactivate resources
+      allow update: if isEmailVerified()
+        && isValidId(resourceId)
+        && (isAdmin() || (isCoordinatorInScope(existing()) && isCoordinatorInScope(incoming())))
+        && isValidResourceFields(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    match /assignments/{assignmentId} {
+      // Admin and scoped coordinators can read full assignment; citizen can read assignments for their own request
+      allow get, list: if isSignedIn() && (
+        isAdmin()
+        || existing().requestOwnerId == request.auth.uid
+        || isCoordinatorInScope(existing())
+      );
+
+      // Only admin and coordinators in scope can create active assignments
+      allow create: if isEmailVerified()
+        && isValidId(assignmentId)
+        && (isAdmin() || isCoordinatorInScope(incoming()))
+        && isValidAssignmentFields(incoming())
+        && incoming().status == 'active'
+        && incoming().assignedBy == request.auth.uid
+        && incoming().assignedAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Only admin and coordinators in scope can transition active assignments to returned, consumed, or unassigned
+      allow update: if isEmailVerified()
+        && isValidId(assignmentId)
+        && (isAdmin() || isCoordinatorInScope(existing()))
+        && existing().status == 'active'
+        && incoming().status in ['returned', 'consumed', 'unassigned']
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'resolvedAt',
+          'unassignedAt',
+          'updatedAt'
+        ])
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+  }
+}

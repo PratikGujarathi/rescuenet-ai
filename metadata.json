@@ -1,0 +1,6 @@
+{
+  "name": "RescueNet AI",
+  "description": "AI-powered Emergency Disaster Response & Relief Coordination Platform for floods and other disasters in India.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

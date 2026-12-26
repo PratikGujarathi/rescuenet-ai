@@ -1,0 +1,423 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated RescueNet AI user profile with role and optional coordinator geographic scope.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication UID matching the document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "User display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Verified email address from Google Sign-In."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional profile photo URL from Google Sign-In."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["citizen", "coordinator", "admin"],
+          "description": "Platform role. New profiles must start as citizen; only admin may change role."
+        },
+        "scopeState": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Assigned state or union territory for coordinators. Admin-managed only."
+        },
+        "scopeCity": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Assigned city or empty string for whole-state coordinators. Admin-managed only."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on updates."
+        }
+      },
+      "required": ["uid", "name", "email", "role", "createdAt"]
+    },
+    "CoordinatorApplication": {
+      "title": "Coordinator Application",
+      "description": "Application submitted by a citizen requesting coordinator access for a state or city.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Applicant Firebase Auth UID matching document ID."
+        },
+        "applicantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Applicant full name."
+        },
+        "applicantEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Applicant verified email."
+        },
+        "organizationName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Organisation or agency name."
+        },
+        "organizationId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Organisation ID or authorisation number (never an Aadhaar number)."
+        },
+        "scopeState": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Requested India state or union territory name."
+        },
+        "scopeStateCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 5,
+          "pattern": "^[A-Z]{2,5}$",
+          "description": "Requested India state ISO code."
+        },
+        "scopeCity": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Requested city/town/village or empty string when wholeState is true."
+        },
+        "wholeState": {
+          "type": "boolean",
+          "description": "True when applying to coordinate the entire selected state or union territory."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 20,
+          "pattern": "^[+0-9][0-9\\s\\-()]{6,19}$",
+          "description": "Contact phone number."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected", "removed"],
+          "description": "Review status managed by admin."
+        },
+        "reviewNote": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional note from reviewing admin."
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID who reviewed the application."
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest admin review."
+        },
+        "removedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when a coordinator role was removed by admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when application was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when application was last modified."
+        }
+      },
+      "required": [
+        "uid",
+        "applicantName",
+        "applicantEmail",
+        "organizationName",
+        "organizationId",
+        "scopeState",
+        "scopeStateCode",
+        "scopeCity",
+        "wholeState",
+        "phone",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EmergencyRequest": {
+      "title": "Emergency Request",
+      "description": "Citizen emergency assistance request with pinned map coordinates, scope matching fields, and status timeline.",
+      "type": "object",
+      "properties": {
+        "shortId": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 12,
+          "pattern": "^RN-[A-Z0-9]{6}$",
+          "description": "Human-friendly short request reference ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000,
+          "description": "Emergency description in English, Hindi, or Gujarati."
+        },
+        "peopleCount": {
+          "type": "integer",
+          "description": "Number of people affected (1 to 1000)."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 13,
+          "maxLength": 13,
+          "pattern": "^\\+91[6-9][0-9]{9}$",
+          "description": "Normalized Indian mobile number (+91XXXXXXXXXX)."
+        },
+        "stateCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 5,
+          "pattern": "^[A-Z]{2,5}$",
+          "description": "India state or UT ISO code."
+        },
+        "stateName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "State or UT name matching coordinator scopeState."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "City, town, or village matching coordinator scopeCity."
+        },
+        "landmark": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional landmark or address details."
+        },
+        "lat": {
+          "type": "number",
+          "description": "Pinned latitude (-90 to 90)."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Pinned longitude (-180 to 180)."
+        },
+        "flags": {
+          "type": "object",
+          "description": "Optional urgency indicator checkboxes: lifeInDanger, medicalNeed, vulnerableGroup."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "assigned", "resolved", "cancelled"],
+          "description": "Workflow status."
+        },
+        "priority": {
+          "type": ["string", "null"],
+          "enum": ["critical", "high", "medium", "low", null],
+          "description": "Calculated triage priority band or manually overridden priority."
+        },
+        "category": {
+          "type": ["string", "null"],
+          "enum": ["rescue", "medical", "food", "water", "shelter", "blocked_road", "other", null],
+          "description": "Primary emergency category from Gemini analysis or keyword fallback."
+        },
+        "priorityScore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Latest deterministic triage score saved at analysis time."
+        },
+        "analysis": {
+          "type": "object",
+          "description": "Structured triage classification saved by a coordinator or admin (source, needsReview, booleans, localized reason, analyzedBy, analyzedAt, optional model/errorCode)."
+        },
+        "priorityOverride": {
+          "type": "object",
+          "description": "Manual priority override set by a coordinator or admin (priority, reason, overriddenBy, overriddenAt)."
+        },
+        "statusHistory": {
+          "type": "array",
+          "description": "Append-only list of status transitions with status, changedBy, and at timestamp (max 20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on last update."
+        }
+      },
+      "required": [
+        "shortId",
+        "userId",
+        "description",
+        "peopleCount",
+        "phone",
+        "stateCode",
+        "stateName",
+        "city",
+        "landmark",
+        "lat",
+        "lng",
+        "flags",
+        "status",
+        "priority",
+        "category",
+        "createdAt",
+        "updatedAt",
+        "statusHistory"
+      ]
+    },
+    "Resource": {
+      "title": "Relief Resource",
+      "description": "Scoped emergency relief resource managed by coordinators and admins.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "type": {
+          "type": "string",
+          "enum": ["rescue_boat", "medical_team", "food_packets", "drinking_water", "shelter_kit"]
+        },
+        "total": { "type": "integer", "minimum": 0, "maximum": 1000000 },
+        "available": { "type": "integer", "minimum": 0, "maximum": 1000000 },
+        "stateCode": { "type": "string", "minLength": 2, "maxLength": 5 },
+        "stateName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "phone": { "type": "string", "pattern": "^\\+91[6-9][0-9]{9}$" },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "type",
+        "total",
+        "available",
+        "stateName",
+        "city",
+        "lat",
+        "lng",
+        "phone",
+        "active",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Assignment": {
+      "title": "Resource Assignment",
+      "description": "Transaction-backed link between an emergency request and an allocated relief resource.",
+      "type": "object",
+      "properties": {
+        "requestId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "requestShortId": { "type": "string", "minLength": 9, "maxLength": 9 },
+        "requestOwnerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "resourceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "resourceName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "resourceType": {
+          "type": "string",
+          "enum": ["rescue_boat", "medical_team", "food_packets", "drinking_water", "shelter_kit"]
+        },
+        "quantity": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+        "status": {
+          "type": "string",
+          "enum": ["active", "returned", "consumed", "unassigned"]
+        },
+        "stateName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "assignedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "assignedAt": { "type": "string", "format": "date-time" },
+        "resolvedAt": { "type": "string", "format": "date-time" },
+        "unassignedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "requestId",
+        "requestShortId",
+        "requestOwnerId",
+        "resourceId",
+        "resourceName",
+        "resourceType",
+        "quantity",
+        "status",
+        "stateName",
+        "city",
+        "assignedBy",
+        "assignedAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Stores user profile, role (citizen, coordinator, admin), and optional coordinator scope."
+    },
+    "/coordinatorApplications/{userId}": {
+      "schema": { "$ref": "#/entities/CoordinatorApplication" },
+      "description": "Stores each citizen's coordinator application (one document per user UID)."
+    },
+    "/requests/{requestId}": {
+      "schema": { "$ref": "#/entities/EmergencyRequest" },
+      "description": "Stores emergency help requests scoped by stateName and city."
+    },
+    "/resources/{resourceId}": {
+      "schema": { "$ref": "#/entities/Resource" },
+      "description": "Stores emergency relief resources scoped by stateName and city."
+    },
+    "/assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/Assignment" },
+      "description": "Stores resource assignments linking requests and resources with stock tracking."
+    }
+  }
+}
