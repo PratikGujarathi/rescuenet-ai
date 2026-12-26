@@ -262,7 +262,7 @@
         },
         "category": {
           "type": ["string", "null"],
-          "enum": ["rescue", "medical", "food", "water", "shelter", "blocked_road", "other", null],
+          "enum": ["rescue", "building_collapse", "fire", "medical", "food", "water", "shelter", "blocked_road", "security", "other", null],
           "description": "Primary emergency category from Gemini analysis or keyword fallback."
         },
         "priorityScore": {
@@ -323,7 +323,7 @@
         "name": { "type": "string", "minLength": 2, "maxLength": 120 },
         "type": {
           "type": "string",
-          "enum": ["rescue_boat", "medical_team", "food_packets", "drinking_water", "shelter_kit"]
+          "enum": ["rescue_boat", "search_rescue_team", "ambulance", "fire_brigade", "medical_team", "heavy_machinery", "volunteer_team", "police", "food_packets", "drinking_water", "shelter_kit", "medicine_kit", "blankets_clothes"]
         },
         "total": { "type": "integer", "minimum": 0, "maximum": 1000000 },
         "available": { "type": "integer", "minimum": 0, "maximum": 1000000 },
@@ -367,7 +367,7 @@
         "resourceName": { "type": "string", "minLength": 2, "maxLength": 120 },
         "resourceType": {
           "type": "string",
-          "enum": ["rescue_boat", "medical_team", "food_packets", "drinking_water", "shelter_kit"]
+          "enum": ["rescue_boat", "search_rescue_team", "ambulance", "fire_brigade", "medical_team", "heavy_machinery", "volunteer_team", "police", "food_packets", "drinking_water", "shelter_kit", "medicine_kit", "blankets_clothes"]
         },
         "quantity": { "type": "integer", "minimum": 1, "maximum": 1000000 },
         "status": {
@@ -397,6 +397,40 @@
         "assignedAt",
         "updatedAt"
       ]
+    },
+    "PublicPin": {
+      "title": "Public Map Pin",
+      "description": "Approximate, non-personal map pin for the Live Map. Strictly excludes name, phone, description, userId, landmark, and exact coordinates.",
+      "type": "object",
+      "properties": {
+        "lat": { "type": "number", "description": "Latitude rounded to 2 decimals." },
+        "lng": { "type": "number", "description": "Longitude rounded to 2 decimals." },
+        "category": {
+          "type": ["string", "null"],
+          "enum": ["rescue", "building_collapse", "fire", "medical", "food", "water", "shelter", "blocked_road", "security", "other", null]
+        },
+        "priority": {
+          "type": ["string", "null"],
+          "enum": ["critical", "high", "medium", "low", null]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "assigned", "resolved"]
+        },
+        "stateName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "lat",
+        "lng",
+        "category",
+        "priority",
+        "status",
+        "stateName",
+        "city",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -419,6 +453,10 @@
     "/assignments/{assignmentId}": {
       "schema": { "$ref": "#/entities/Assignment" },
       "description": "Stores resource assignments linking requests and resources with stock tracking."
+    },
+    "/publicPins/{requestId}": {
+      "schema": { "$ref": "#/entities/PublicPin" },
+      "description": "Stores approximate, privacy-safe public pins displayed to citizens on the Live Map."
     }
   }
 }

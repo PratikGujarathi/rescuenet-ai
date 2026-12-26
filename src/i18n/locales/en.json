@@ -338,11 +338,14 @@
   },
   "categories": {
     "rescue": "Rescue",
+    "building_collapse": "Building collapse",
+    "fire": "Fire",
     "medical": "Medical",
     "food": "Food",
     "water": "Water",
     "shelter": "Shelter",
     "blocked_road": "Blocked road",
+    "security": "Security",
     "other": "Other"
   },
   "analysis": {
@@ -387,6 +390,7 @@
     "sortNote": "Sorted by highest priority score first. Waiting time points refresh every minute."
   },
   "coordinatorTabs": {
+    "overview": "Overview",
     "requests": "Requests",
     "incidents": "Incidents",
     "resources": "Resources"
@@ -423,10 +427,18 @@
     "saveButton": "Save resource",
     "types": {
       "rescue_boat": "Rescue boat",
+      "search_rescue_team": "Search & rescue team",
+      "ambulance": "Ambulance",
+      "fire_brigade": "Fire brigade",
       "medical_team": "Medical team",
+      "heavy_machinery": "Heavy machinery (JCB / crane)",
+      "volunteer_team": "Volunteer team",
+      "police": "Police",
       "food_packets": "Food packets",
       "drinking_water": "Drinking water",
-      "shelter_kit": "Shelter kit"
+      "shelter_kit": "Shelter kit",
+      "medicine_kit": "Medicine kit",
+      "blankets_clothes": "Blankets & clothes"
     },
     "errors": {
       "name": "Please enter a resource name (2 to 120 characters).",
@@ -459,7 +471,13 @@
   "matching": {
     "title": "Relief resource matching",
     "subtitle": "Top 3 nearest available resources in scope. Pick a quantity and confirm manually.",
-    "manualHint": "Choose the resource type manually for this request category, then confirm assignment.",
+    "multiSubtitle": "Nearest available in-scope resource for each suggested type in order. You can assign multiple resources or pick another manually.",
+    "manualHint": "Choose any resource type manually for this request category, then confirm assignment.",
+    "suggestedOrderLabel": "Suggested resources (in order)",
+    "typeUnavailable": "None available in scope",
+    "pickAnotherResource": "Assign another resource manually",
+    "hideManualPicker": "Hide manual resource picker",
+    "pickResourceTitle": "Available resources in scope",
     "activeAssignments": "Assigned resources",
     "assignedQty": "Quantity assigned: {{count}}",
     "unassign": "Unassign",
@@ -493,6 +511,57 @@
     "error": "Could not search right now. Please try again or tap the map to place the pin.",
     "movedToPin": "Pin moved to the selected place. You can drag it to adjust.",
     "attribution": "Search data © OpenStreetMap contributors (Nominatim)."
+  },
+  "overview": {
+    "metrics": {
+      "pending": "Pending",
+      "assigned": "Assigned",
+      "resolvedToday": "Resolved today",
+      "criticalOpen": "Critical open",
+      "peopleAffected": "People affected"
+    },
+    "loadingCharts": "Loading charts...",
+    "chartsEmptyTitle": "No requests to chart yet",
+    "chartsEmptyBody": "Category, priority, and 7-day trend charts will appear automatically as emergency requests arrive.",
+    "noDataYet": "No data recorded yet.",
+    "byCategoryTitle": "Requests by category",
+    "byPriorityTitle": "Requests by priority",
+    "last7DaysTitle": "Requests over the last 7 days",
+    "requestsLabel": "Requests",
+    "topUrgentTitle": "Top 5 most urgent",
+    "topUrgentSubtitle": "Open requests ranked by live priority score. Click to inspect details.",
+    "topUrgentEmpty": "No open emergency requests right now.",
+    "resourceStockTitle": "Resource stock",
+    "resourceStockSubtitle": "Available vs total stock. Items below 20% are highlighted.",
+    "resourceStockEmpty": "No active relief resources added yet.",
+    "manageResources": "Manage resources",
+    "lowStock": "Low stock (<20%)"
+  },
+  "liveMap": {
+    "exactModeNotice": "Showing exact locations for your assigned scope",
+    "publicModeNotice": "Showing approximate public locations only (personal details hidden)",
+    "pinCount_one": "{{count}} pin shown",
+    "pinCount_other": "{{count}} pins shown",
+    "showResourcesToggle": "Show resources",
+    "allStates": "All states",
+    "allCities": "All cities",
+    "statusFilter": "Status",
+    "clearFilters": "Clear filters",
+    "loadError": "Could not load live map pins. Please try again.",
+    "emptyFiltered": "Try clearing one or more filters to view other areas.",
+    "emptyBody": "Active and recently resolved pins will appear here in real time.",
+    "popupCategory": "Category",
+    "popupPriority": "Priority",
+    "popupStatus": "Status",
+    "popupArea": "Area",
+    "approximateNote": "Approximate location only (rounded for privacy).",
+    "viewDetails": "Open request details",
+    "openShort": "Open",
+    "clusterCount_one": "{{count}} request in this area",
+    "clusterCount_other": "{{count}} requests in this area",
+    "moreInCluster": "+ {{count}} more requests in this area",
+    "resourceLegend": "Resources",
+    "resolved24hNote": "Resolved pins stay visible for 24 hours."
   },
   "common": {
     "notFoundTitle": "Page not found",

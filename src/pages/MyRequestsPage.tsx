@@ -26,6 +26,7 @@ import {
   subscribeMyAssignments,
   type ResourceAssignment,
 } from '../lib/resourceService';
+import { deletePublicPin } from '../lib/publicPinService';
 
 export function MyRequestsPage() {
   const { t } = useTranslation();
@@ -90,6 +91,12 @@ export function MyRequestsPage() {
     setErrorKey(null);
     try {
       await updateRequestStatus(req.id, 'cancelled', user.uid);
+      // Best-effort cleanup of the approximate public map pin (may not exist yet if never analysed)
+      try {
+        await deletePublicPin(req.id);
+      } catch {
+        // Non-blocking: coordinator dashboard also cleans up stale cancelled pins
+      }
       setConfirmCancelId(null);
     } catch {
       setErrorKey('requests.updateError');

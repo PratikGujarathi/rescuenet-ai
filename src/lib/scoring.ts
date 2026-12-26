@@ -1,21 +1,27 @@
 export type RequestCategory =
   | 'rescue'
+  | 'building_collapse'
+  | 'fire'
   | 'medical'
   | 'food'
   | 'water'
   | 'shelter'
   | 'blocked_road'
+  | 'security'
   | 'other';
 
 export type TriagePriority = 'critical' | 'high' | 'medium' | 'low';
 
 export const REQUEST_CATEGORIES: readonly RequestCategory[] = [
   'rescue',
+  'building_collapse',
+  'fire',
   'medical',
   'food',
   'water',
   'shelter',
   'blocked_road',
+  'security',
   'other',
 ] as const;
 

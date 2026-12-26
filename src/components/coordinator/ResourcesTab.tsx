@@ -25,6 +25,7 @@ import {
 } from '../../lib/indiaLocations';
 import { normalizeIndianMobile } from '../../lib/validation';
 import { extractFirestoreErrorCode } from '../../lib/firebase';
+import { getResourceTypeIcon } from '../../lib/domainIcons';
 import type { UserProfile } from '../../lib/userService';
 import {
   createResource,
@@ -340,6 +341,7 @@ export function ResourcesTab({ profile, userId, resources, loading }: ResourcesT
           {filteredResources.map((res) => {
             const returnable = isReturnableResourceType(res.type);
             const isToggling = busyToggleId === res.id;
+            const TypeIcon = getResourceTypeIcon(res.type);
             return (
               <article
                 key={res.id}
@@ -351,8 +353,9 @@ export function ResourcesTab({ profile, userId, resources, loading }: ResourcesT
                   <div className="min-w-0 space-y-1">
                     <h3 className="text-base font-semibold text-slate-900 truncate">{res.name}</h3>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                      <span className="font-medium text-navy-900 bg-slate-100 border border-slate-200 rounded px-2 py-0.5 whitespace-nowrap">
-                        {t(`resources.types.${res.type}`)}
+                      <span className="inline-flex items-center gap-1.5 font-medium text-navy-900 bg-slate-100 border border-slate-200 rounded px-2 py-0.5 whitespace-nowrap">
+                        <TypeIcon className="w-3.5 h-3.5 text-navy-800 shrink-0" aria-hidden="true" />
+                        <span>{t(`resources.types.${res.type}`)}</span>
                       </span>
                       <span className="text-slate-500">
                         {returnable ? t('resources.returnable') : t('resources.consumable')}

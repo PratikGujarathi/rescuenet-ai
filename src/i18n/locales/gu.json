@@ -338,11 +338,14 @@
   },
   "categories": {
     "rescue": "બચાવ",
+    "building_collapse": "બિલ્ડિંગ પડવી",
+    "fire": "આગ",
     "medical": "તબીબી",
     "food": "ખોરાક",
     "water": "પીવાનું પાણી",
     "shelter": "આશ્રય",
     "blocked_road": "બંધ રસ્તો",
+    "security": "સુરક્ષા",
     "other": "અન્ય"
   },
   "analysis": {
@@ -387,6 +390,7 @@
     "sortNote": "સૌથી વધુ અગ્રતા સ્કોર મુજબ ગોઠવેલ. રાહ જોવાના સમયના પોઇન્ટ દર મિનિટે અપડેટ થાય છે."
   },
   "coordinatorTabs": {
+    "overview": "સારાંશ",
     "requests": "વિનંતીઓ",
     "incidents": "ઘટનાઓ",
     "resources": "સંસાધનો"
@@ -423,10 +427,18 @@
     "saveButton": "સંસાધન સાચવો",
     "types": {
       "rescue_boat": "બચાવ હોડી",
+      "search_rescue_team": "શોધ અને બચાવ ટીમ",
+      "ambulance": "એમ્બ્યુલન્સ",
+      "fire_brigade": "ફાયર બ્રિગેડ",
       "medical_team": "મેડિકલ ટીમ",
+      "heavy_machinery": "ભારે મશીનરી (JCB / ક્રેન)",
+      "volunteer_team": "સ્વયંસેવક ટીમ",
+      "police": "પોલીસ",
       "food_packets": "ફૂડ પેકેટ્સ",
       "drinking_water": "પીવાનું પાણી",
-      "shelter_kit": "શેલ્ટર કિટ"
+      "shelter_kit": "શેલ્ટર કિટ",
+      "medicine_kit": "દવા કિટ",
+      "blankets_clothes": "ધાબળા અને કપડાં"
     },
     "errors": {
       "name": "કૃપા કરીને સંસાધનનું નામ દાખલ કરો (2 થી 120 અક્ષરો).",
@@ -459,7 +471,13 @@
   "matching": {
     "title": "રાહત સંસાધન મેચિંગ",
     "subtitle": "વિસ્તારના સૌથી નજીકના 3 ઉપલબ્ધ સંસાધનો. જથ્થો પસંદ કરો અને જાતે પુષ્ટિ કરો.",
+    "multiSubtitle": "દરેક સૂચવેલા પ્રકારનું સૌથી નજીકનું ઉપલબ્ધ સંસાધન (ક્રમમાં). તમે એકસાથે અનેક સંસાધનો ફાળવી શકો છો અથવા અન્ય સંસાધન જાતે પસંદ કરી શકો છો.",
     "manualHint": "આ શ્રેણી માટે સંસાધન પ્રકાર જાતે પસંદ કરો અને ફાળવણીની પુષ્ટિ કરો.",
+    "suggestedOrderLabel": "સૂચવેલા સંસાધનો (ક્રમમાં)",
+    "typeUnavailable": "વિસ્તારમાં ઉપલબ્ધ નથી",
+    "pickAnotherResource": "અન્ય સંસાધન જાતે ફાળવો",
+    "hideManualPicker": "મેન્યુઅલ સૂચિ છુપાવો",
+    "pickResourceTitle": "વિસ્તારમાં ઉપલબ્ધ સંસાધનો",
     "activeAssignments": "ફાળવેલ સંસાધનો",
     "assignedQty": "ફાળવેલ જથ્થો: {{count}}",
     "unassign": "પાછું લો",
@@ -493,6 +511,57 @@
     "error": "હાલમાં શોધી શકાયું નથી. કૃપા કરીને ફરી પ્રયાસ કરો અથવા પિન મૂકવા માટે નકશા પર ટેપ કરો.",
     "movedToPin": "પિન પસંદ કરેલા સ્થળે મૂકાયો છે. તમે તેને ખસેડીને ગોઠવી શકો છો.",
     "attribution": "શોધ ડેટા © OpenStreetMap contributors (Nominatim)."
+  },
+  "overview": {
+    "metrics": {
+      "pending": "બાકી",
+      "assigned": "ફાળવેલ",
+      "resolvedToday": "આજે ઉકેલાયેલ",
+      "criticalOpen": "ગંભીર ખુલ્લી",
+      "peopleAffected": "અસરગ્રસ્ત લોકો"
+    },
+    "loadingCharts": "ચાર્ટ લોડ થઈ રહ્યા છે...",
+    "chartsEmptyTitle": "હજુ બતાવવા માટે કોઈ વિનંતી નથી",
+    "chartsEmptyBody": "કટોકટી વિનંતીઓ આવતાં જ શ્રેણી, પ્રાથમિકતા અને છેલ્લા 7 દિવસના ચાર્ટ અહીં દેખાશે.",
+    "noDataYet": "હજુ કોઈ ડેટા ઉપલબ્ધ નથી.",
+    "byCategoryTitle": "શ્રેણી મુજબ વિનંતીઓ",
+    "byPriorityTitle": "પ્રાથમિકતા મુજબ વિનંતીઓ",
+    "last7DaysTitle": "છેલ્લા 7 દિવસની વિનંતીઓ",
+    "requestsLabel": "વિનંતીઓ",
+    "topUrgentTitle": "ટોચની 5 સૌથી તાત્કાલિક",
+    "topUrgentSubtitle": "લાઇવ સ્કોર મુજબ ખુલ્લી વિનંતીઓ. વિગતો જોવા માટે ક્લિક કરો.",
+    "topUrgentEmpty": "હાલમાં કોઈ ખુલ્લી કટોકટી વિનંતી નથી.",
+    "resourceStockTitle": "સંસાધન સ્ટોક",
+    "resourceStockSubtitle": "ઉપલબ્ધ વિરુદ્ધ કુલ સ્ટોક. 20% થી ઓછો સ્ટોક હાઇલાઇટ થયેલ છે.",
+    "resourceStockEmpty": "હજુ કોઈ સક્રિય રાહત સંસાધન ઉમેરાયું નથી.",
+    "manageResources": "સંસાધનો સંચાલિત કરો",
+    "lowStock": "ઓછો સ્ટોક (<20%)"
+  },
+  "liveMap": {
+    "exactModeNotice": "તમારા કાર્યક્ષેત્ર માટે ચોક્કસ સ્થાન બતાવવામાં આવી રહ્યા છે",
+    "publicModeNotice": "માત્ર અંદાજિત જાહેર સ્થાન બતાવવામાં આવી રહ્યા છે (ખાનગી વિગતો છુપાયેલી છે)",
+    "pinCount_one": "{{count}} પિન દેખાય છે",
+    "pinCount_other": "{{count}} પિન દેખાય છે",
+    "showResourcesToggle": "સંસાધનો બતાવો",
+    "allStates": "બધા રાજ્યો",
+    "allCities": "બધા શહેરો",
+    "statusFilter": "સ્થિતિ",
+    "clearFilters": "ફિલ્ટર સાફ કરો",
+    "loadError": "લાઇવ નકશાના પિન લોડ થઈ શક્યા નથી. કૃપા કરીને ફરી પ્રયાસ કરો.",
+    "emptyFiltered": "અન્ય વિસ્તારો જોવા માટે એક અથવા વધુ ફિલ્ટર દૂર કરો.",
+    "emptyBody": "સક્રિય અને તાજેતરમાં ઉકેલાયેલા પિન અહીં રિયલ ટાઇમમાં દેખાશે.",
+    "popupCategory": "શ્રેણી",
+    "popupPriority": "પ્રાથમિકતા",
+    "popupStatus": "સ્થિતિ",
+    "popupArea": "વિસ્તાર",
+    "approximateNote": "માત્ર અંદાજિત સ્થાન (ગોપનીયતા માટે રાઉન્ડ કરેલું).",
+    "viewDetails": "વિનંતીની વિગતો ખોલો",
+    "openShort": "ખોલો",
+    "clusterCount_one": "આ વિસ્તારમાં {{count}} વિનંતી",
+    "clusterCount_other": "આ વિસ્તારમાં {{count}} વિનંતીઓ",
+    "moreInCluster": "+ આ વિસ્તારમાં {{count}} વધુ વિનંતીઓ",
+    "resourceLegend": "સંસાધનો",
+    "resolved24hNote": "ઉકેલાયેલા પિન 24 કલાક સુધી દેખાય છે."
   },
   "common": {
     "notFoundTitle": "પૃષ્ઠ મળ્યું નથી",

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
   AlertTriangle,
+  BarChart3,
   CheckCircle2,
   Layers,
   LayoutDashboard,
@@ -23,10 +25,13 @@ import { RequestTimeline } from '../components/RequestTimeline';
 import { LeafletPinMap } from '../components/map/LeafletPinMap';
 import { ResourcesTab } from '../components/coordinator/ResourcesTab';
 import { IncidentsTab } from '../components/coordinator/IncidentsTab';
+import { OverviewTab } from '../components/coordinator/OverviewTab';
 import { ResourceMatchingSection } from '../components/coordinator/ResourceMatchingSection';
 import { useAuth } from '../contexts/AuthContext';
 import { extractFirestoreErrorCode } from '../lib/firebase';
+import { getCategoryIcon } from '../lib/domainIcons';
 import {
+  calculatePriorityScore,
   REQUEST_CATEGORIES,
   TRIAGE_PRIORITIES,
   type RequestCategory,
@@ -50,9 +55,16 @@ import {
   type ReliefResource,
   type ResourceAssignment,
 } from '../lib/resourceService';
+import {
+  deletePublicPin,
+  isEligibleForPublicPin,
+  subscribePublicPins,
+  upsertPublicPinFromRequest,
+  type PublicPin,
+} from '../lib/publicPinService';
 import { clusterActiveRequests, detectPossibleDuplicates } from '../lib/clustering';
 
-type MainTab = 'requests' | 'incidents' | 'resources';
+type MainTab = 'overview' | 'requests' | 'incidents' | 'resources';
 type StatusFilter = 'all' | RequestStatus;
 type PriorityFilter = 'all' | TriagePriority;
 type CategoryFilter = 'all' | RequestCategory;
@@ -74,11 +86,14 @@ function getLocalizedReason(
 export function CoordinatorPage() {
   const { t, i18n } = useTranslation();
   const { user, profile } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [mainTab, setMainTab] = useState<MainTab>('requests');
+  const [mainTab, setMainTab] = useState<MainTab>('overview');
   const [requests, setRequests] = useState<EmergencyRequest[]>([]);
   const [resources, setResources] = useState<ReliefResource[]>([]);
   const [assignments, setAssignments] = useState<ResourceAssignment[]>([]);
+  const [publicPins, setPublicPins] = useState<PublicPin[]>([]);
+  const [publicPinsLoaded, setPublicPinsLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [resourcesLoading, setResourcesLoading] = useState(true);
   const [errorKey, setErrorKey] = useState<string | null>(null);
@@ -102,6 +117,7 @@ export function CoordinatorPage() {
   const [savingOverride, setSavingOverride] = useState(false);
 
   const attemptedIdsRef = useRef<Set<string>>(new Set());
+  const backfilledPinIdsRef = useRef<Set<string>>(new Set());
   const isAnalyzingRef = useRef(false);
   const mountedRef = useRef(true);
 
@@ -160,6 +176,16 @@ export function CoordinatorPage() {
       }
     );
 
+    const unsubPublicPins = subscribePublicPins(
+      (items) => {
+        setPublicPins(items);
+        setPublicPinsLoaded(true);
+      },
+      () => {
+        setPublicPinsLoaded(true);
+      }
+    );
+
     if (!unsubRequests) {
       setRequests([]);
       setLoading(false);
@@ -173,8 +199,79 @@ export function CoordinatorPage() {
       unsubRequests?.();
       unsubResources?.();
       unsubAssignments?.();
+      unsubPublicPins();
     };
   }, [profile]);
+
+  // Deep-link from Live Map popup (?request=<id>)
+  useEffect(() => {
+    const reqParam = searchParams.get('request');
+    if (!reqParam || loading) {
+      return;
+    }
+    const found = requests.find((r) => r.id === reqParam);
+    if (found) {
+      setSelectedId(found.id);
+      setConfirmResolveId(null);
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('request');
+      setSearchParams(nextParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams, requests, loading]);
+
+  // Backfill missing publicPins (and remove stale pins for cancelled requests) once on dashboard load
+  useEffect(() => {
+    if (loading || !publicPinsLoaded || !profile) {
+      return;
+    }
+    if (profile.role !== 'coordinator' && profile.role !== 'admin') {
+      return;
+    }
+    const pinMap = new Map<string, PublicPin>();
+    for (const pin of publicPins) {
+      pinMap.set(pin.id, pin);
+    }
+
+    const tasks: Array<Promise<void>> = [];
+    for (const req of requests) {
+      if (backfilledPinIdsRef.current.has(req.id)) {
+        continue;
+      }
+      const existingPin = pinMap.get(req.id);
+      if (req.status === 'cancelled') {
+        if (existingPin) {
+          backfilledPinIdsRef.current.add(req.id);
+          tasks.push(deletePublicPin(req.id).catch(() => undefined));
+        }
+        continue;
+      }
+
+      if (isEligibleForPublicPin(req.status, req.updatedAt, nowMs)) {
+        const effectivePriority = getEffectivePriority(req, nowMs);
+        const isMissing = !existingPin;
+        const isDrifted =
+          Boolean(existingPin) &&
+          (existingPin!.status !== req.status ||
+            existingPin!.category !== req.category ||
+            existingPin!.priority !== effectivePriority);
+
+        if (isMissing || isDrifted) {
+          backfilledPinIdsRef.current.add(req.id);
+          tasks.push(
+            upsertPublicPinFromRequest(req, {
+              status: req.status,
+              category: req.category,
+              priority: effectivePriority,
+            }).catch(() => undefined)
+          );
+        }
+      }
+    }
+
+    if (tasks.length > 0) {
+      void Promise.allSettled(tasks);
+    }
+  }, [loading, publicPinsLoaded, publicPins, requests, profile, nowMs]);
 
   const runAnalysis = useCallback(
     async (req: EmergencyRequest, isManual: boolean) => {
@@ -193,6 +290,29 @@ export function CoordinatorPage() {
         const idToken = await user.getIdToken();
         const outcome = await analyzeRequestWithFallback(idToken, req);
         await saveRequestAnalysis(req, user.uid, outcome, profile?.role);
+        if (isEligibleForPublicPin(req.status, req.updatedAt, Date.now())) {
+          const createdAtMs = req.createdAt?.toMillis() ?? req.updatedAt?.toMillis() ?? Date.now();
+          const breakdown = calculatePriorityScore({
+            geminiDangerToLife: outcome.result.dangerToLife,
+            geminiMedicalNeed: outcome.result.medicalNeed,
+            geminiVulnerablePeople: outcome.result.vulnerablePeople,
+            flagLifeInDanger: req.flags.lifeInDanger,
+            flagMedicalNeed: req.flags.medicalNeed,
+            flagVulnerableGroup: req.flags.vulnerableGroup,
+            peopleCount: req.peopleCount,
+            createdAtMs,
+            nowMs: Date.now(),
+          });
+          try {
+            await upsertPublicPinFromRequest(req, {
+              status: req.status,
+              category: outcome.result.category,
+              priority: req.priorityOverride ? req.priorityOverride.priority : breakdown.priority,
+            });
+          } catch {
+            // Non-blocking: request analysis already saved
+          }
+        }
       } catch (error) {
         const code = extractFirestoreErrorCode(error);
         if (mountedRef.current) {
@@ -369,6 +489,14 @@ export function CoordinatorPage() {
     setErrorCode(null);
     try {
       await resolveRequestWithAssignmentsTransaction(profile, req.id, user.uid);
+      try {
+        await upsertPublicPinFromRequest(req, {
+          status: 'resolved',
+          priority: getEffectivePriority(req, Date.now()),
+        });
+      } catch {
+        // Non-blocking: request resolution already saved
+      }
       setConfirmResolveId(null);
     } catch (error) {
       setErrorKey('requests.updateError');
@@ -393,6 +521,16 @@ export function CoordinatorPage() {
     setOverrideSaved(false);
     try {
       await overrideRequestPriority(req.id, user.uid, overridePriority, trimmed);
+      if (isEligibleForPublicPin(req.status, req.updatedAt, Date.now())) {
+        try {
+          await upsertPublicPinFromRequest(req, {
+            status: req.status,
+            priority: overridePriority,
+          });
+        } catch {
+          // Non-blocking: override already saved
+        }
+      }
       setOverrideSaved(true);
     } catch {
       setOverrideErrorKey('analysis.overrideError');
@@ -466,46 +604,60 @@ export function CoordinatorPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs sm:text-sm font-medium text-slate-600">
-            {t('pages.coordinator.metrics.openRequests')}
-          </p>
-          <p className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
-            {loading ? '—' : openCount}
-          </p>
-        </div>
+      {mainTab !== 'overview' && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-5">
+            <p className="text-xs sm:text-sm font-medium text-slate-600">
+              {t('pages.coordinator.metrics.openRequests')}
+            </p>
+            <p className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
+              {loading ? '—' : openCount}
+            </p>
+          </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs sm:text-sm font-medium text-slate-600">
-            {t('pages.coordinator.metrics.criticalCases')}
-          </p>
-          <p className="mt-2 text-2xl sm:text-3xl font-bold text-red-700 tabular-nums">
-            {loading ? '—' : criticalCount}
-          </p>
-        </div>
+          <div className="bg-white border border-slate-200 rounded-xl p-5">
+            <p className="text-xs sm:text-sm font-medium text-slate-600">
+              {t('pages.coordinator.metrics.criticalCases')}
+            </p>
+            <p className="mt-2 text-2xl sm:text-3xl font-bold text-red-700 tabular-nums">
+              {loading ? '—' : criticalCount}
+            </p>
+          </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs sm:text-sm font-medium text-slate-600">
-            {t('resources.activeResourcesMetric')}
-          </p>
-          <p className="mt-2 text-2xl sm:text-3xl font-bold text-navy-900 tabular-nums">
-            {resourcesLoading ? '—' : activeResourceCount}
-          </p>
-        </div>
+          <div className="bg-white border border-slate-200 rounded-xl p-5">
+            <p className="text-xs sm:text-sm font-medium text-slate-600">
+              {t('resources.activeResourcesMetric')}
+            </p>
+            <p className="mt-2 text-2xl sm:text-3xl font-bold text-navy-900 tabular-nums">
+              {resourcesLoading ? '—' : activeResourceCount}
+            </p>
+          </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs sm:text-sm font-medium text-slate-600">
-            {t('pages.coordinator.metrics.resolvedToday')}
-          </p>
-          <p className="mt-2 text-2xl sm:text-3xl font-bold text-emerald-700 tabular-nums">
-            {loading ? '—' : resolvedCount}
-          </p>
+          <div className="bg-white border border-slate-200 rounded-xl p-5">
+            <p className="text-xs sm:text-sm font-medium text-slate-600">
+              {t('pages.coordinator.metrics.resolvedToday')}
+            </p>
+            <p className="mt-2 text-2xl sm:text-3xl font-bold text-emerald-700 tabular-nums">
+              {loading ? '—' : resolvedCount}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Main workspace tabs */}
       <div className="inline-flex items-center gap-1 p-1 bg-slate-200/80 rounded-xl overflow-x-auto max-w-full">
+        <button
+          type="button"
+          onClick={() => setMainTab('overview')}
+          className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+            mainTab === 'overview'
+              ? 'bg-white text-navy-900 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <BarChart3 className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>{t('coordinatorTabs.overview')}</span>
+        </button>
         <button
           type="button"
           onClick={() => setMainTab('requests')}
@@ -550,6 +702,21 @@ export function CoordinatorPage() {
           </span>
         </button>
       </div>
+
+      {mainTab === 'overview' && (
+        <OverviewTab
+          entries={enrichedRequests}
+          resources={resources}
+          loading={loading}
+          resourcesLoading={resourcesLoading}
+          nowMs={nowMs}
+          onOpenRequest={(req) => {
+            setConfirmResolveId(null);
+            setSelectedId(req.id);
+          }}
+          onGoToResources={() => setMainTab('resources')}
+        />
+      )}
 
       {mainTab === 'incidents' && (
         <IncidentsTab
@@ -684,14 +851,18 @@ export function CoordinatorPage() {
                         <span className="tabular-nums">
                           {formatRequestTimestamp(req.createdAt)}
                         </span>
-                        {req.category && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="font-semibold text-slate-700">
-                              {t(`categories.${req.category}`)}
-                            </span>
-                          </>
-                        )}
+                        {req.category && (() => {
+                          const CatIcon = getCategoryIcon(req.category);
+                          return (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
+                                <CatIcon className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+                                <span>{t(`categories.${req.category}`)}</span>
+                              </span>
+                            </>
+                          );
+                        })()}
                       </div>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
                         <span className="inline-flex items-center gap-1">

@@ -338,11 +338,14 @@
   },
   "categories": {
     "rescue": "बचाव",
+    "building_collapse": "इमारत ढहना",
+    "fire": "आग",
     "medical": "चिकित्सा",
     "food": "भोजन",
     "water": "पीने का पानी",
     "shelter": "आश्रय",
     "blocked_road": "बंद सड़क",
+    "security": "सुरक्षा",
     "other": "अन्य"
   },
   "analysis": {
@@ -387,6 +390,7 @@
     "sortNote": "सबसे अधिक प्राथमिकता स्कोर के क्रम में। प्रतीक्षा समय के अंक हर मिनट अपडेट होते हैं।"
   },
   "coordinatorTabs": {
+    "overview": "सारांश",
     "requests": "अनुरोध",
     "incidents": "घटनाएँ",
     "resources": "संसाधन"
@@ -423,10 +427,18 @@
     "saveButton": "संसाधन सहेजें",
     "types": {
       "rescue_boat": "बचाव नाव",
+      "search_rescue_team": "खोज एवं बचाव दल",
+      "ambulance": "एम्बुलेंस",
+      "fire_brigade": "दमकल (फायर ब्रिगेड)",
       "medical_team": "मेडिकल टीम",
+      "heavy_machinery": "भारी मशीनरी (जेसीबी / क्रेन)",
+      "volunteer_team": "स्वयंसेवक दल",
+      "police": "पुलिस",
       "food_packets": "भोजन पैकेट",
       "drinking_water": "पेयजल",
-      "shelter_kit": "शेल्टर किट"
+      "shelter_kit": "शेल्टर किट",
+      "medicine_kit": "दवा किट",
+      "blankets_clothes": "कंबल और कपड़े"
     },
     "errors": {
       "name": "कृपया संसाधन का नाम लिखें (2 से 120 अक्षर)।",
@@ -459,7 +471,13 @@
   "matching": {
     "title": "राहत संसाधन मिलान",
     "subtitle": "क्षेत्र के सबसे निकटतम 3 उपलब्ध संसाधन। मात्रा चुनें और मैन्युअल रूप से पुष्टि करें।",
+    "multiSubtitle": "प्रत्येक सुझाए गए प्रकार का सबसे निकटतम उपलब्ध संसाधन (क्रम से)। आप कई संसाधन आवंटित कर सकते हैं या कोई अन्य संसाधन स्वयं चुन सकते हैं।",
     "manualHint": "इस श्रेणी के लिए संसाधन प्रकार स्वयं चुनें और आवंटन की पुष्टि करें।",
+    "suggestedOrderLabel": "सुझाए गए संसाधन (क्रम में)",
+    "typeUnavailable": "क्षेत्र में उपलब्ध नहीं",
+    "pickAnotherResource": "कोई अन्य संसाधन स्वयं आवंटित करें",
+    "hideManualPicker": "मैन्युअल सूची छिपाएँ",
+    "pickResourceTitle": "क्षेत्र में उपलब्ध संसाधन",
     "activeAssignments": "आवंटित संसाधन",
     "assignedQty": "आवंटित मात्रा: {{count}}",
     "unassign": "वापस लें",
@@ -493,6 +511,57 @@
     "error": "अभी खोज नहीं हो सकी। कृपया पुनः प्रयास करें या पिन लगाने के लिए नक्शे पर टैप करें।",
     "movedToPin": "पिन चुने गए स्थान पर सेट हो गया। आप इसे खींचकर सही कर सकते हैं।",
     "attribution": "खोज डेटा © OpenStreetMap contributors (Nominatim)।"
+  },
+  "overview": {
+    "metrics": {
+      "pending": "लंबित",
+      "assigned": "आवंटित",
+      "resolvedToday": "आज हल किए गए",
+      "criticalOpen": "गंभीर खुले",
+      "peopleAffected": "प्रभावित लोग"
+    },
+    "loadingCharts": "चार्ट लोड हो रहे हैं...",
+    "chartsEmptyTitle": "अभी दिखाने के लिए कोई अनुरोध नहीं है",
+    "chartsEmptyBody": "आपातकालीन अनुरोध आते ही श्रेणी, प्राथमिकता और पिछले 7 दिनों के चार्ट यहाँ दिखेंगे।",
+    "noDataYet": "अभी कोई डेटा उपलब्ध नहीं है।",
+    "byCategoryTitle": "श्रेणी के अनुसार अनुरोध",
+    "byPriorityTitle": "प्राथमिकता के अनुसार अनुरोध",
+    "last7DaysTitle": "पिछले 7 दिनों के अनुरोध",
+    "requestsLabel": "अनुरोध",
+    "topUrgentTitle": "शीर्ष 5 सबसे अत्यावश्यक",
+    "topUrgentSubtitle": "लाइव स्कोर के अनुसार खुले अनुरोध। विवरण देखने के लिए क्लिक करें।",
+    "topUrgentEmpty": "अभी कोई खुला आपातकालीन अनुरोध नहीं है।",
+    "resourceStockTitle": "संसाधन स्टॉक",
+    "resourceStockSubtitle": "उपलब्ध बनाम कुल स्टॉक। 20% से कम स्टॉक हाइलाइट किया गया है।",
+    "resourceStockEmpty": "अभी कोई सक्रिय राहत संसाधन नहीं जोड़ा गया है।",
+    "manageResources": "संसाधन प्रबंधित करें",
+    "lowStock": "कम स्टॉक (<20%)"
+  },
+  "liveMap": {
+    "exactModeNotice": "आपके कार्यक्षेत्र के लिए सटीक स्थान दिखाए जा रहे हैं",
+    "publicModeNotice": "केवल अनुमानित सार्वजनिक स्थान दिखाए जा रहे हैं (निजी जानकारी छिपी है)",
+    "pinCount_one": "{{count}} पिन दिख रहा है",
+    "pinCount_other": "{{count}} पिन दिख रहे हैं",
+    "showResourcesToggle": "संसाधन दिखाएँ",
+    "allStates": "सभी राज्य",
+    "allCities": "सभी शहर",
+    "statusFilter": "स्थिति",
+    "clearFilters": "फ़िल्टर साफ़ करें",
+    "loadError": "लाइव नक्शे के पिन लोड नहीं हो सके। कृपया पुनः प्रयास करें।",
+    "emptyFiltered": "अन्य क्षेत्र देखने के लिए एक या अधिक फ़िल्टर हटाएँ।",
+    "emptyBody": "सक्रिय और हाल ही में हल हुए पिन यहाँ रीयल टाइम में दिखेंगे।",
+    "popupCategory": "श्रेणी",
+    "popupPriority": "प्राथमिकता",
+    "popupStatus": "स्थिति",
+    "popupArea": "क्षेत्र",
+    "approximateNote": "केवल अनुमानित स्थान (गोपनीयता के लिए गोलाकार)।",
+    "viewDetails": "अनुरोध विवरण खोलें",
+    "openShort": "खोलें",
+    "clusterCount_one": "इस क्षेत्र में {{count}} अनुरोध",
+    "clusterCount_other": "इस क्षेत्र में {{count}} अनुरोध",
+    "moreInCluster": "+ इस क्षेत्र में {{count}} और अनुरोध",
+    "resourceLegend": "संसाधन",
+    "resolved24hNote": "हल किए गए पिन 24 घंटे तक दिखते हैं।"
   },
   "common": {
     "notFoundTitle": "पृष्ठ नहीं मिला",

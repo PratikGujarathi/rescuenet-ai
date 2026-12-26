@@ -29,10 +29,18 @@ import type { LocalizedReason } from './keywordFallback';
 
 export const RESOURCE_TYPES = [
   'rescue_boat',
+  'search_rescue_team',
+  'ambulance',
+  'fire_brigade',
   'medical_team',
+  'heavy_machinery',
+  'volunteer_team',
+  'police',
   'food_packets',
   'drinking_water',
   'shelter_kit',
+  'medicine_kit',
+  'blankets_clothes',
 ] as const;
 
 export type ResourceType = (typeof RESOURCE_TYPES)[number];
@@ -42,19 +50,52 @@ export type AssignmentStatus = 'active' | 'returned' | 'consumed' | 'unassigned'
 export const RETURNABLE_RESOURCE_TYPES: ReadonlySet<ResourceType> = new Set<ResourceType>([
   'rescue_boat',
   'medical_team',
+  'search_rescue_team',
+  'ambulance',
+  'fire_brigade',
+  'heavy_machinery',
+  'volunteer_team',
+  'police',
 ]);
 
 export function isReturnableResourceType(type: ResourceType): boolean {
   return RETURNABLE_RESOURCE_TYPES.has(type);
 }
 
+/**
+ * Ordered resource suggestions per emergency category.
+ * 'other' is intentionally empty (manual coordinator choice).
+ */
+export const CATEGORY_SUGGESTED_RESOURCE_TYPES: Record<RequestCategory, readonly ResourceType[]> = {
+  rescue: ['rescue_boat', 'search_rescue_team', 'volunteer_team'],
+  building_collapse: ['search_rescue_team', 'ambulance', 'heavy_machinery', 'police'],
+  fire: ['fire_brigade', 'ambulance', 'police'],
+  medical: ['ambulance', 'medical_team', 'medicine_kit'],
+  food: ['food_packets', 'volunteer_team'],
+  water: ['drinking_water', 'volunteer_team'],
+  shelter: ['shelter_kit', 'blankets_clothes'],
+  blocked_road: ['heavy_machinery', 'police'],
+  security: ['police'],
+  other: [],
+};
+
+// Backwards-compatible primary resource type lookup
 export const CATEGORY_TO_RESOURCE_TYPE: Partial<Record<RequestCategory, ResourceType>> = {
   rescue: 'rescue_boat',
-  medical: 'medical_team',
+  building_collapse: 'search_rescue_team',
+  fire: 'fire_brigade',
+  medical: 'ambulance',
   food: 'food_packets',
   water: 'drinking_water',
   shelter: 'shelter_kit',
+  blocked_road: 'heavy_machinery',
+  security: 'police',
 };
+
+export interface SuggestedTypeMatch {
+  type: ResourceType;
+  match: MatchedResource | null;
+}
 
 export interface ReliefResource {
   id: string;
@@ -427,6 +468,27 @@ export function getTopMatchingResources(
     })
     .sort((a, b) => a.distanceMeters - b.distanceMeters)
     .slice(0, limitCount);
+}
+
+/**
+ * Returns the nearest available in-scope resource for EACH suggested type in order.
+ */
+export function getSuggestedMatchesByType(
+  req: EmergencyRequest,
+  resources: ReliefResource[],
+  profile: UserProfile | null
+): SuggestedTypeMatch[] {
+  if (!req.category) {
+    return [];
+  }
+  const suggestedTypes = CATEGORY_SUGGESTED_RESOURCE_TYPES[req.category] ?? [];
+  return suggestedTypes.map((type) => {
+    const top = getTopMatchingResources(req, resources, profile, type, 1);
+    return {
+      type,
+      match: top[0] ?? null,
+    };
+  });
 }
 
 export async function fetchMatchReason(

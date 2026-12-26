@@ -158,7 +158,7 @@ service cloud.firestore {
           'analysis',
           'updatedAt'
         ])
-        && nextData.category in ['rescue', 'medical', 'food', 'water', 'shelter', 'blocked_road', 'other']
+        && nextData.category in ['rescue', 'building_collapse', 'fire', 'medical', 'food', 'water', 'shelter', 'blocked_road', 'security', 'other']
         && nextData.priority in ['critical', 'high', 'medium', 'low']
         && nextData.priorityScore is int
         && nextData.priorityScore >= 0
@@ -242,7 +242,7 @@ service cloud.firestore {
         && isValidFlags(data.flags)
         && data.status in ['pending', 'assigned', 'resolved', 'cancelled']
         && (data.get('priority', null) == null || data.priority in ['critical', 'high', 'medium', 'low'])
-        && (data.get('category', null) == null || data.category in ['rescue', 'medical', 'food', 'water', 'shelter', 'blocked_road', 'other'])
+        && (data.get('category', null) == null || data.category in ['rescue', 'building_collapse', 'fire', 'medical', 'food', 'water', 'shelter', 'blocked_road', 'security', 'other'])
         && (data.get('priorityScore', null) == null || (data.priorityScore is int && data.priorityScore >= 0 && data.priorityScore <= 100))
         && (data.get('analysis', null) == null || isValidAnalysis(data.analysis))
         && (data.get('priorityOverride', null) == null || isValidPriorityOverride(data.priorityOverride))
@@ -557,7 +557,7 @@ service cloud.firestore {
 
     // Step 5 helpers (kept minimal to stay well within rule evaluation limits)
     function isValidResourceType(val) {
-      return val in ['rescue_boat', 'medical_team', 'food_packets', 'drinking_water', 'shelter_kit'];
+      return val in ['rescue_boat', 'search_rescue_team', 'ambulance', 'fire_brigade', 'medical_team', 'heavy_machinery', 'volunteer_team', 'police', 'food_packets', 'drinking_water', 'shelter_kit', 'medicine_kit', 'blankets_clothes'];
     }
 
     function isValidResourceFields(data) {
@@ -721,6 +721,73 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
 
       allow delete: if false;
+    }
+
+    // Public map pins (strictly non-personal approximate coordinates & triage metadata only)
+    function isValidPublicPinFields(data) {
+      return data.keys().hasAll([
+          'lat',
+          'lng',
+          'category',
+          'priority',
+          'status',
+          'stateName',
+          'city',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'lat',
+          'lng',
+          'category',
+          'priority',
+          'status',
+          'stateName',
+          'city',
+          'updatedAt'
+        ])
+        && isValidNumber(data.lat, -90, 90)
+        && isValidNumber(data.lng, -180, 180)
+        && (
+          data.category == null
+          || data.category in ['rescue', 'building_collapse', 'fire', 'medical', 'food', 'water', 'shelter', 'blocked_road', 'security', 'other']
+        )
+        && (
+          data.priority == null
+          || data.priority in ['critical', 'high', 'medium', 'low']
+        )
+        && data.status in ['pending', 'assigned', 'resolved']
+        && data.stateName is string && data.stateName.size() >= 2 && data.stateName.size() <= 80
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 100;
+    }
+
+    match /publicPins/{requestId} {
+      // Signed-in users can read approximate public pins only (never full requests)
+      allow get, list: if isSignedIn();
+
+      // Only admin and coordinators in scope can create or update public pins
+      allow create: if isEmailVerified()
+        && isValidId(requestId)
+        && (isAdmin() || isCoordinatorInScope(incoming()))
+        && isValidPublicPinFields(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isEmailVerified()
+        && isValidId(requestId)
+        && (isAdmin() || (isCoordinatorInScope(existing()) && isCoordinatorInScope(incoming())))
+        && isValidPublicPinFields(incoming())
+        && incoming().updatedAt == request.time;
+
+      // Admin, in-scope coordinators, or the owning citizen (verified against requests/{requestId}) can delete a pin
+      allow delete: if isEmailVerified()
+        && isValidId(requestId)
+        && (
+          isAdmin()
+          || isCoordinatorInScope(existing())
+          || (
+            exists(/databases/$(database)/documents/requests/$(requestId))
+            && get(/databases/$(database)/documents/requests/$(requestId)).data.get('userId', '') == request.auth.uid
+          )
+        );
     }
   }
 }

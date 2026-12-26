@@ -5,20 +5,31 @@ import type { ApiRequest, ApiResponse } from './_types.js';
 
 const ALLOWED_CATEGORIES = [
   'rescue',
+  'building_collapse',
+  'fire',
   'medical',
   'food',
   'water',
   'shelter',
   'blocked_road',
+  'security',
   'other',
 ] as const;
 
 const ALLOWED_RESOURCE_TYPES = [
   'rescue_boat',
+  'search_rescue_team',
+  'ambulance',
+  'fire_brigade',
   'medical_team',
+  'heavy_machinery',
+  'volunteer_team',
+  'police',
   'food_packets',
   'drinking_water',
   'shelter_kit',
+  'medicine_kit',
+  'blankets_clothes',
 ] as const;
 
 const ALLOWED_PRIORITIES = ['critical', 'high', 'medium', 'low'] as const;

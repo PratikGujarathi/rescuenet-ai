@@ -18,9 +18,19 @@ export interface AnalysisResultPayload {
 
 const CATEGORY_KEYWORDS: Record<Exclude<RequestCategory, 'other'>, string[]> = {
   rescue: [
-    'trapped', 'stranded', 'rescue', 'boat', 'drowning', 'roof', 'terrace', 'flood', 'sweep', 'collapse', 'landslide', 'stuck', 'evacuate', 'rising water',
-    'फंस', 'फँस', 'बचाव', 'नाव', 'डूब', 'छत', 'बाढ़', 'बह', 'मलब', 'भूस्खलन', 'निकासी', 'पानी भर',
+    'trapped', 'stranded', 'rescue', 'boat', 'drowning', 'roof', 'terrace', 'flood', 'sweep', 'landslide', 'stuck', 'evacuate', 'rising water',
+    'फंस', 'फँस', 'बचाव', 'नाव', 'डूब', 'छत', 'बाढ़', 'बह', 'भूस्खलन', 'निकासी', 'पानी भर',
     'ફસાય', 'બચાવ', 'હોડી', 'બોટ', 'ડૂબ', 'છાપરા', 'ધાબા', 'પૂર', 'તણાય', 'ધસી', 'પાણી ભરાય',
+  ],
+  building_collapse: [
+    'building collapse', 'house collapsed', 'wall collapsed', 'roof collapsed', 'collapse', 'collapsed', 'rubble', 'debris trapped', 'buried under', 'structure fell', 'slab fell', 'quake damage', 'earthquake',
+    'इमारत गिर', 'मकान गिर', 'भवन ढह', 'दीवार गिर', 'छत गिर', 'मलबे में दब', 'धंस गया', 'भूकंप', 'ढह गई', 'ढह गया',
+    'બિલ્ડિંગ પડ', 'મકાન પડ', 'ઇમારત ધસી', 'દીવાલ પડ', 'છત પડ', 'કાટમાળમાં દબ', 'ધસી પડ્યું', 'ભૂકંપ', 'પડી ગઈ', 'પડી ગયું',
+  ],
+  fire: [
+    'fire', 'burning', 'smoke', 'flames', 'gas leak', 'cylinder blast', 'blast', 'explosion', 'short circuit', 'burn injury', 'fire brigade', 'blaze',
+    'आग', 'जल रहा', 'जल रही', 'धुआं', 'धुआँ', 'लपट', 'गैस लीक', 'सिलेंडर', 'धमाका', 'विस्फोट', 'शॉर्ट सर्किट', 'दमकल', 'अग्निशमन',
+    'આગ', 'સળગ', 'ધુમાડો', 'જ્વાળા', 'ગેસ લીક', 'સિલિન્ડર', 'ધડાકો', 'વિસ્ફોટ', 'શોર્ટ સર્કિટ', 'ફાયર બ્રિગેડ',
   ],
   medical: [
     'medical', 'doctor', 'ambulance', 'hospital', 'injury', 'injured', 'bleeding', 'heart', 'breathing', 'oxygen', 'medicine', 'insulin', 'dialysis', 'delivery', 'pregnant', 'fever', 'unconscious', 'snake bite', 'fracture',
@@ -38,21 +48,26 @@ const CATEGORY_KEYWORDS: Record<Exclude<RequestCategory, 'other'>, string[]> = {
     'ખોરાક', 'જમવાનું', 'ભૂખ', 'રાશન', 'દૂધ', 'અનાજ',
   ],
   shelter: [
-    'shelter', 'camp', 'homeless', 'house damaged', 'collapsed house', 'no place', 'blanket', 'tent', 'stay', 'displaced',
-    'आश्रय', 'शिविर', 'बेघर', 'मकान गिर', 'घर टूट', 'कंबल', 'तंबू', 'रहने की जगह',
-    'આશ્રય', 'શિબિર', 'બેઘર', 'મકાન પડ', 'ઘર તૂટ', 'ધાબળા', 'તંબુ', 'રહેવાની જગ્યા',
+    'shelter', 'camp', 'homeless', 'house damaged', 'no place', 'blanket', 'clothes', 'tent', 'stay', 'displaced', 'tarpaulin',
+    'आश्रय', 'शिविर', 'बेघर', 'घर टूट', 'कंबल', 'कपड़े', 'तंबू', 'तिरपाल', 'रहने की जगह',
+    'આશ્રય', 'શિબિર', 'બેઘર', 'ઘર તૂટ', 'ધાબળા', 'કપડાં', 'તંબુ', 'તાડપત્રી', 'રહેવાની જગ્યા',
   ],
   blocked_road: [
-    'road blocked', 'blocked road', 'bridge', 'tree fallen', 'debris', 'highway', 'impassable', 'cut off', 'mudslide', 'landslide blocking',
-    'सड़क बंद', 'रास्ता बंद', 'पुल टूट', 'पेड़ गिर', 'मलबा', 'हाईवे बंद', 'संपर्क टूटा',
-    'રસ્તો બંધ', 'માર્ગ બંધ', 'પુલ તૂટ', 'ઝાડ પડ', 'કાટમાળ', 'હાઇવે બંધ',
+    'road blocked', 'blocked road', 'bridge', 'tree fallen', 'debris', 'highway', 'impassable', 'cut off', 'mudslide', 'landslide blocking', 'jcb', 'crane',
+    'सड़क बंद', 'रास्ता बंद', 'पुल टूट', 'पेड़ गिर', 'मलबा', 'हाईवे बंद', 'संपर्क टूटा', 'जेसीबी',
+    'રસ્તો બંધ', 'માર્ગ બંધ', 'પુલ તૂટ', 'ઝાડ પડ', 'કાટમાળ', 'હાઇવે બંધ', 'જેસીબી',
+  ],
+  security: [
+    'police', 'riot', 'violence', 'attack', 'mob', 'fight', 'loot', 'robbery', 'theft', 'harassment', 'unsafe', 'law and order', 'stampede', 'crowd out of control', 'threat',
+    'पुलिस', 'दंगा', 'हिंसा', 'हमला', 'भीड़', 'लूट', 'चोरी', 'मारपीट', 'असुरक्षित', 'भगदड़', 'खतरा', 'कानून व्यवस्था',
+    'પોલીસ', 'તોફાન', 'હિંસા', 'હુમલો', 'ટોળું', 'લૂંટ', 'ચોરી', 'મારામારી', 'અસુરક્ષિત', 'ભાગદોડ', 'કાયદો વ્યવસ્થા',
   ],
 };
 
 const DANGER_KEYWORDS = [
-  'life in danger', 'drowning', 'drown', 'trapped', 'rising water', 'swept away', 'collapse', 'collapsed', 'bleeding heavily', 'unconscious', 'chest pain', 'not breathing', 'fire', 'electrocution', 'electric shock', 'urgent rescue', 'die', 'dying', 'submerged', 'chest deep', 'neck deep',
-  'जान को खतरा', 'जीवन को खतरा', 'डूब', 'गर्दन तक', 'छाती तक', 'तेज बहाव', 'बेहोश', 'सांस नहीं', 'आग', 'करंट', 'तुरंत बचाव', 'फँस', 'फंस', 'दब गए',
-  'જીવને જોખમ', 'ડૂબ', 'ગળા સુધી', 'છાતી સુધી', 'ભારે પ્રવાહ', 'બેભાન', 'શ્વાસ નથી', 'આગ', 'કરંટ', 'તાત્કાલિક બચાવ', 'ફસાય', 'દબાય',
+  'life in danger', 'drowning', 'drown', 'trapped', 'rising water', 'swept away', 'collapse', 'collapsed', 'buried under', 'bleeding heavily', 'unconscious', 'chest pain', 'not breathing', 'fire', 'burning', 'blast', 'explosion', 'gas leak', 'stampede', 'riot', 'attack', 'electrocution', 'electric shock', 'urgent rescue', 'die', 'dying', 'submerged', 'chest deep', 'neck deep',
+  'जान को खतरा', 'जीवन को खतरा', 'डूब', 'गर्दन तक', 'छाती तक', 'तेज बहाव', 'बेहोश', 'सांस नहीं', 'आग', 'धमाका', 'विस्फोट', 'गैस लीक', 'भगदड़', 'दंगा', 'हमला', 'करंट', 'तुरंत बचाव', 'फँस', 'फंस', 'दब गए', 'इमारत गिर', 'मलबे में दब',
+  'જીવને જોખમ', 'ડૂબ', 'ગળા સુધી', 'છાતી સુધી', 'ભારે પ્રવાહ', 'બેભાન', 'શ્વાસ નથી', 'આગ', 'ધડાકો', 'વિસ્ફોટ', 'ગેસ લીક', 'ભાગદોડ', 'તોફાન', 'હુમલો', 'કરંટ', 'તાત્કાલિક બચાવ', 'ફસાય', 'દબાય', 'બિલ્ડિંગ પડ', 'કાટમાળમાં દબ',
 ];
 
 const MEDICAL_KEYWORDS = [
