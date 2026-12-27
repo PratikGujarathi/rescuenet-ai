@@ -4,6 +4,7 @@ import {
   AlertOctagon,
   AlertTriangle,
   ArrowRight,
+  Building2,
   CheckCircle2,
   ClipboardList,
   Loader2,
@@ -31,8 +32,10 @@ export interface EnrichedRequestEntry {
 interface OverviewTabProps {
   entries: EnrichedRequestEntry[];
   resources: ReliefResource[];
+  activeSheltersCount: number;
   loading: boolean;
   resourcesLoading: boolean;
+  sheltersLoading: boolean;
   nowMs: number;
   onOpenRequest: (req: EmergencyRequest) => void;
   onGoToResources: () => void;
@@ -56,8 +59,10 @@ function toLocalDateKey(ms: number): string {
 export function OverviewTab({
   entries,
   resources,
+  activeSheltersCount,
   loading,
   resourcesLoading,
+  sheltersLoading,
   nowMs,
   onOpenRequest,
   onGoToResources,
@@ -227,8 +232,8 @@ export function OverviewTab({
 
   return (
     <div className="space-y-6">
-      {/* 5 Overview KPI cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+      {/* 6 Overview KPI cards */}
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
         <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2 text-slate-600">
             <span className="text-xs sm:text-sm font-medium">{t('overview.metrics.pending')}</span>
@@ -273,7 +278,7 @@ export function OverviewTab({
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 col-span-2 md:col-span-1">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2 text-slate-600">
             <span className="text-xs sm:text-sm font-medium">
               {t('overview.metrics.peopleAffected')}
@@ -282,6 +287,18 @@ export function OverviewTab({
           </div>
           <p className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
             {metrics.peopleAffected}
+          </p>
+        </div>
+
+        <div className="bg-white border border-emerald-200/80 rounded-xl p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2 text-slate-600">
+            <span className="text-xs sm:text-sm font-medium">
+              {t('pages.coordinator.metrics.activeShelters')}
+            </span>
+            <Building2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+          </div>
+          <p className="mt-2 text-2xl sm:text-3xl font-bold text-emerald-700 tabular-nums">
+            {sheltersLoading ? '—' : activeSheltersCount}
           </p>
         </div>
       </div>

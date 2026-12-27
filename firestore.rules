@@ -789,5 +789,154 @@ service cloud.firestore {
           )
         );
     }
+
+    // Step 8: Shelters and Blocked Road Reports
+    function isValidShelterAccessibility(acc) {
+      return acc is map
+        && acc.keys().hasAll(['wheelchair', 'medicalSupport', 'toilets', 'drinkingWater'])
+        && acc.keys().hasOnly(['wheelchair', 'medicalSupport', 'toilets', 'drinkingWater'])
+        && acc.wheelchair is bool
+        && acc.medicalSupport is bool
+        && acc.toilets is bool
+        && acc.drinkingWater is bool;
+    }
+
+    function isValidShelterFields(data) {
+      return data.keys().hasAll([
+          'name',
+          'type',
+          'stateName',
+          'city',
+          'lat',
+          'lng',
+          'capacity',
+          'occupied',
+          'accessibility',
+          'phone',
+          'active',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'type',
+          'area',
+          'stateCode',
+          'stateName',
+          'city',
+          'lat',
+          'lng',
+          'capacity',
+          'occupied',
+          'accessibility',
+          'phone',
+          'active',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.type in ['relief_camp', 'medical_post']
+        && (!('area' in data) || (data.area is string && data.area.size() <= 150))
+        && (!('stateCode' in data) || (data.stateCode is string && data.stateCode.size() >= 2 && data.stateCode.size() <= 5))
+        && data.stateName is string && data.stateName.size() >= 2 && data.stateName.size() <= 80
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 100
+        && isValidNumber(data.lat, -90, 90)
+        && isValidNumber(data.lng, -180, 180)
+        && data.capacity is int && data.capacity >= 1 && data.capacity <= 100000
+        && data.occupied is int && data.occupied >= 0 && data.occupied <= data.capacity
+        && isValidShelterAccessibility(data.accessibility)
+        && data.phone is string && data.phone.size() == 13 && data.phone.matches('^\\+91[6-9][0-9]{9}$')
+        && data.active is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /shelters/{shelterId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isEmailVerified()
+        && isValidId(shelterId)
+        && (isAdmin() || isCoordinatorInScope(incoming()))
+        && isValidShelterFields(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isEmailVerified()
+        && isValidId(shelterId)
+        && (isAdmin() || (isCoordinatorInScope(existing()) && isCoordinatorInScope(incoming())))
+        && isValidShelterFields(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    function isValidRoadReportFields(data) {
+      return data.keys().hasAll([
+          'lat',
+          'lng',
+          'description',
+          'stateName',
+          'city',
+          'status',
+          'reportedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'lat',
+          'lng',
+          'description',
+          'stateName',
+          'city',
+          'area',
+          'status',
+          'reportedBy',
+          'verifiedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidNumber(data.lat, -90, 90)
+        && isValidNumber(data.lng, -180, 180)
+        && data.description is string && data.description.size() >= 3 && data.description.size() <= 240
+        && data.stateName is string && data.stateName.size() >= 2 && data.stateName.size() <= 80
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 100
+        && (!('area' in data) || (data.area is string && data.area.size() <= 150))
+        && data.status in ['reported', 'verified', 'cleared']
+        && isValidId(data.reportedBy)
+        && (!('verifiedBy' in data) || isValidId(data.verifiedBy))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /roadReports/{reportId} {
+      allow get, list: if isSignedIn();
+
+      // Any signed-in verified user can report a blocked road, strictly as "reported" with their own uid (no name/phone)
+      allow create: if isEmailVerified()
+        && isValidId(reportId)
+        && isValidRoadReportFields(incoming())
+        && incoming().status == 'reported'
+        && incoming().reportedBy == request.auth.uid
+        && !('verifiedBy' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Only admin or in-scope coordinator can change status
+      allow update: if isEmailVerified()
+        && isValidId(reportId)
+        && (isAdmin() || isCoordinatorInScope(existing()))
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'verifiedBy', 'updatedAt'])
+        && incoming().status in ['reported', 'verified', 'cleared']
+        && incoming().verifiedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
   }
 }

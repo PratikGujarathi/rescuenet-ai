@@ -431,6 +431,49 @@
         "city",
         "updatedAt"
       ]
+    },
+    "Shelter": {
+      "title": "Relief Shelter",
+      "description": "Relief camp or medical post managed by in-scope coordinators and admins; viewable by signed-in users.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "type": { "type": "string", "enum": ["relief_camp", "medical_post"] },
+        "area": { "type": "string", "maxLength": 150 },
+        "stateCode": { "type": "string", "minLength": 2, "maxLength": 5 },
+        "stateName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "capacity": { "type": "integer", "minimum": 1, "maximum": 100000 },
+        "occupied": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "accessibility": { "type": "object" },
+        "phone": { "type": "string", "pattern": "^\\+91[6-9][0-9]{9}$" },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "type", "stateName", "city", "lat", "lng", "capacity", "occupied", "accessibility", "phone", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "RoadReport": {
+      "title": "Blocked Road Report",
+      "description": "Community-reported blocked road with no name or phone stored; status verified or cleared by in-scope coordinators/admins.",
+      "type": "object",
+      "properties": {
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "description": { "type": "string", "minLength": 3, "maxLength": 240 },
+        "stateName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "area": { "type": "string", "maxLength": 150 },
+        "status": { "type": "string", "enum": ["reported", "verified", "cleared"] },
+        "reportedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "verifiedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["lat", "lng", "description", "stateName", "city", "status", "reportedBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -457,6 +500,14 @@
     "/publicPins/{requestId}": {
       "schema": { "$ref": "#/entities/PublicPin" },
       "description": "Stores approximate, privacy-safe public pins displayed to citizens on the Live Map."
+    },
+    "/shelters/{shelterId}": {
+      "schema": { "$ref": "#/entities/Shelter" },
+      "description": "Stores relief camps and medical posts scoped by stateName and city."
+    },
+    "/roadReports/{reportId}": {
+      "schema": { "$ref": "#/entities/RoadReport" },
+      "description": "Stores blocked road reports without personal name or phone fields."
     }
   }
 }
