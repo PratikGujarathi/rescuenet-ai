@@ -474,6 +474,69 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["lat", "lng", "description", "stateName", "city", "status", "reportedBy", "createdAt", "updatedAt"]
+    },
+    "MissingPerson": {
+      "title": "Missing Person Report",
+      "description": "Private missing person case report readable only by the reporter and in-scope coordinators/admin. Stores optional compressed JPEG photo (<100 KB) removed on reunited/closed.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "age": { "type": "integer", "minimum": 0, "maximum": 120 },
+        "gender": { "type": "string", "enum": ["female", "male", "other", "prefer_not_to_say"] },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "clothing": { "type": "string", "maxLength": 300 },
+        "stateCode": { "type": "string", "minLength": 2, "maxLength": 5 },
+        "stateName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "area": { "type": "string", "maxLength": 150 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "lastSeenAt": { "type": "string", "format": "date-time" },
+        "relation": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "phone": { "type": "string", "pattern": "^\\+91[6-9][0-9]{9}$" },
+        "photo": { "type": "string", "maxLength": 140000 },
+        "photoConsent": { "type": "boolean" },
+        "consentAccepted": { "type": "boolean" },
+        "reporterId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "status": { "type": "string", "enum": ["reported", "verified", "information_received", "reunited", "closed"] },
+        "statusHistory": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "age", "gender", "description", "clothing", "stateName", "city", "lat", "lng", "lastSeenAt", "relation", "phone", "consentAccepted", "reporterId", "status", "statusHistory", "createdAt", "updatedAt"]
+    },
+    "MissingIndex": {
+      "title": "Searchable Missing Persons Index (18+)",
+      "description": "Minimal searchable index of verified adult missing persons only. Never stores minors under 18, family phone, address, or reporterId. Stores optional <40 KB JPEG thumbnail (only with photoConsent) and verifying coordinator contact phone.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "age": { "type": "integer", "minimum": 18, "maximum": 120 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "stateName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["verified", "information_received"] },
+        "thumbnail": { "type": "string", "maxLength": 55000 },
+        "coordinatorPhone": { "type": "string", "pattern": "^\\+91[6-9][0-9]{9}$" }
+      },
+      "required": ["name", "age", "city", "stateName", "status"]
+    },
+    "Sighting": {
+      "title": "Missing Person Sighting",
+      "description": "Citizen-submitted sighting note readable only by the submitter and in-scope coordinators/admin.",
+      "type": "object",
+      "properties": {
+        "caseId": { "type": ["string", "null"], "maxLength": 128 },
+        "place": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "seenAt": { "type": "string", "format": "date-time" },
+        "note": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "phone": { "type": "string", "pattern": "^\\+91[6-9][0-9]{9}$" },
+        "stateName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "reporterId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["place", "seenAt", "note", "phone", "stateName", "city", "reporterId", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -508,6 +571,18 @@
     "/roadReports/{reportId}": {
       "schema": { "$ref": "#/entities/RoadReport" },
       "description": "Stores blocked road reports without personal name or phone fields."
+    },
+    "/missingPersons/{caseId}": {
+      "schema": { "$ref": "#/entities/MissingPerson" },
+      "description": "Stores private missing person reports readable only by reporter and in-scope coordinators/admin."
+    },
+    "/missingIndex/{caseId}": {
+      "schema": { "$ref": "#/entities/MissingIndex" },
+      "description": "Stores minimal searchable fields for verified adult (18+) missing person cases only."
+    },
+    "/sightings/{sightingId}": {
+      "schema": { "$ref": "#/entities/Sighting" },
+      "description": "Stores citizen sightings readable only by submitter and in-scope coordinators/admin."
     }
   }
 }

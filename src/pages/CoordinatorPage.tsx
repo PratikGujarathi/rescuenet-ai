@@ -29,6 +29,7 @@ import { IncidentsTab } from '../components/coordinator/IncidentsTab';
 import { OverviewTab } from '../components/coordinator/OverviewTab';
 import { SheltersTab } from '../components/coordinator/SheltersTab';
 import { RoadReportsTab } from '../components/coordinator/RoadReportsTab';
+import { MissingPersonsTab } from '../components/coordinator/MissingPersonsTab';
 import { ResourceMatchingSection } from '../components/coordinator/ResourceMatchingSection';
 import { useAuth } from '../contexts/AuthContext';
 import { extractFirestoreErrorCode } from '../lib/firebase';
@@ -73,9 +74,22 @@ import {
   subscribeScopedRoadReports,
   type RoadReport,
 } from '../lib/roadReportService';
+import {
+  subscribeScopedMissingCases,
+  subscribeScopedSightings,
+  type MissingPersonCase,
+  type SightingReport,
+} from '../lib/missingPersonsService';
 import { clusterActiveRequests, detectPossibleDuplicates } from '../lib/clustering';
 
-type MainTab = 'overview' | 'requests' | 'incidents' | 'resources' | 'shelters' | 'roadReports';
+type MainTab =
+  | 'overview'
+  | 'requests'
+  | 'incidents'
+  | 'resources'
+  | 'shelters'
+  | 'roadReports'
+  | 'missingPersons';
 type StatusFilter = 'all' | RequestStatus;
 type PriorityFilter = 'all' | TriagePriority;
 type CategoryFilter = 'all' | RequestCategory;
@@ -104,6 +118,8 @@ export function CoordinatorPage() {
   const [resources, setResources] = useState<ReliefResource[]>([]);
   const [shelters, setShelters] = useState<ReliefShelter[]>([]);
   const [roadReports, setRoadReports] = useState<RoadReport[]>([]);
+  const [missingCases, setMissingCases] = useState<MissingPersonCase[]>([]);
+  const [missingSightings, setMissingSightings] = useState<SightingReport[]>([]);
   const [assignments, setAssignments] = useState<ResourceAssignment[]>([]);
   const [publicPins, setPublicPins] = useState<PublicPin[]>([]);
   const [publicPinsLoaded, setPublicPinsLoaded] = useState(false);
@@ -111,6 +127,8 @@ export function CoordinatorPage() {
   const [resourcesLoading, setResourcesLoading] = useState(true);
   const [sheltersLoading, setSheltersLoading] = useState(true);
   const [roadReportsLoading, setRoadReportsLoading] = useState(true);
+  const [missingLoading, setMissingLoading] = useState(true);
+  const [sightingsLoading, setSightingsLoading] = useState(true);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -225,6 +243,30 @@ export function CoordinatorPage() {
       }
     );
 
+    setMissingLoading(true);
+    const unsubMissingCases = subscribeScopedMissingCases(
+      profile,
+      (items) => {
+        setMissingCases(items);
+        setMissingLoading(false);
+      },
+      () => {
+        setMissingLoading(false);
+      }
+    );
+
+    setSightingsLoading(true);
+    const unsubMissingSightings = subscribeScopedSightings(
+      profile,
+      (items) => {
+        setMissingSightings(items);
+        setSightingsLoading(false);
+      },
+      () => {
+        setSightingsLoading(false);
+      }
+    );
+
     if (!unsubRequests) {
       setRequests([]);
       setLoading(false);
@@ -241,6 +283,14 @@ export function CoordinatorPage() {
       setRoadReports([]);
       setRoadReportsLoading(false);
     }
+    if (!unsubMissingCases) {
+      setMissingCases([]);
+      setMissingLoading(false);
+    }
+    if (!unsubMissingSightings) {
+      setMissingSightings([]);
+      setSightingsLoading(false);
+    }
 
     return () => {
       unsubRequests?.();
@@ -249,6 +299,8 @@ export function CoordinatorPage() {
       unsubPublicPins();
       unsubShelters?.();
       unsubRoadReports?.();
+      unsubMissingCases?.();
+      unsubMissingSightings?.();
     };
   }, [profile]);
 
@@ -799,6 +851,21 @@ export function CoordinatorPage() {
             ({unverifiedRoadReportsCount > 0 ? unverifiedRoadReportsCount : roadReports.length})
           </span>
         </button>
+        <button
+          type="button"
+          onClick={() => setMainTab('missingPersons')}
+          className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+            mainTab === 'missingPersons'
+              ? 'bg-white text-navy-900 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>{t('coordinatorTabs.missingPersons')}</span>
+          <span className="text-xs font-medium text-slate-500 tabular-nums">
+            ({missingCases.length})
+          </span>
+        </button>
       </div>
 
       {mainTab === 'overview' && (
@@ -854,6 +921,16 @@ export function CoordinatorPage() {
           userId={user.uid}
           reports={roadReports}
           loading={roadReportsLoading}
+        />
+      )}
+
+      {mainTab === 'missingPersons' && user && (
+        <MissingPersonsTab
+          userId={user.uid}
+          cases={missingCases}
+          sightings={missingSightings}
+          loading={missingLoading}
+          sightingsLoading={sightingsLoading}
         />
       )}
 

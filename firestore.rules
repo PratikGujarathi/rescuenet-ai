@@ -938,5 +938,255 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+
+    // Step 9: Missing Persons, Searchable Adult Index, and Sightings
+    function isValidMissingHistoryEntry(entry) {
+      return entry is map
+        && entry.keys().hasAll(['status', 'changedBy', 'at'])
+        && entry.keys().hasOnly(['status', 'changedBy', 'at'])
+        && entry.status in ['reported', 'verified', 'information_received', 'reunited', 'closed']
+        && isValidId(entry.changedBy)
+        && entry.at is timestamp;
+    }
+
+    function isValidMissingPersonFields(data) {
+      return data.keys().hasAll([
+          'name',
+          'age',
+          'gender',
+          'description',
+          'clothing',
+          'stateName',
+          'city',
+          'lat',
+          'lng',
+          'lastSeenAt',
+          'relation',
+          'phone',
+          'consentAccepted',
+          'reporterId',
+          'status',
+          'statusHistory',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'age',
+          'gender',
+          'description',
+          'clothing',
+          'stateCode',
+          'stateName',
+          'city',
+          'area',
+          'lat',
+          'lng',
+          'lastSeenAt',
+          'relation',
+          'phone',
+          'photo',
+          'photoConsent',
+          'consentAccepted',
+          'reporterId',
+          'status',
+          'statusHistory',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.age is int && data.age >= 0 && data.age <= 120
+        && data.gender in ['female', 'male', 'other', 'prefer_not_to_say']
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 1000
+        && data.clothing is string && data.clothing.size() <= 300
+        && (!('stateCode' in data) || (data.stateCode is string && data.stateCode.size() >= 2 && data.stateCode.size() <= 5))
+        && data.stateName is string && data.stateName.size() >= 2 && data.stateName.size() <= 80
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 100
+        && (!('area' in data) || (data.area is string && data.area.size() <= 150))
+        && isValidNumber(data.lat, -90, 90)
+        && isValidNumber(data.lng, -180, 180)
+        && data.lastSeenAt is timestamp
+        && data.relation is string && data.relation.size() >= 2 && data.relation.size() <= 80
+        && data.phone is string && data.phone.size() == 13 && data.phone.matches('^\\+91[6-9][0-9]{9}$')
+        && (!('photo' in data) || (data.photo is string && data.photo.size() >= 30 && data.photo.size() <= 140000 && data.photo[0:23] == 'data:image/jpeg;base64,'))
+        && (!('photoConsent' in data) || data.photoConsent is bool)
+        && data.consentAccepted == true
+        && isValidId(data.reporterId)
+        && data.status in ['reported', 'verified', 'information_received', 'reunited', 'closed']
+        && data.statusHistory is list
+        && data.statusHistory.size() >= 1
+        && data.statusHistory.size() <= 20
+        && isValidMissingHistoryEntry(data.statusHistory[0])
+        && isValidMissingHistoryEntry(data.statusHistory[data.statusHistory.size() - 1])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /missingPersons/{caseId} {
+      // Readable only by the reporter, admin, or in-scope coordinator
+      allow get, list: if isEmailVerified()
+        && (
+          isAdmin()
+          || resource.data.reporterId == request.auth.uid
+          || isCoordinatorInScope(resource.data)
+        );
+
+      allow create: if isEmailVerified()
+        && isValidId(caseId)
+        && isValidMissingPersonFields(incoming())
+        && incoming().reporterId == request.auth.uid
+        && incoming().status == 'reported'
+        && incoming().statusHistory.size() == 1
+        && incoming().statusHistory[0].status == 'reported'
+        && incoming().statusHistory[0].changedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isEmailVerified()
+        && isValidId(caseId)
+        && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'statusHistory', 'updatedAt', 'photo'])
+            && incoming().status in ['reported', 'verified', 'information_received', 'reunited', 'closed']
+            && incoming().updatedAt == request.time
+            && incoming().statusHistory is list
+            && incoming().statusHistory.size() <= 20
+            && incoming().statusHistory.size() == existing().statusHistory.size() + 1
+            && isValidMissingHistoryEntry(incoming().statusHistory[incoming().statusHistory.size() - 1])
+            && incoming().statusHistory[incoming().statusHistory.size() - 1].status == incoming().status
+            && incoming().statusHistory[incoming().statusHistory.size() - 1].changedBy == request.auth.uid
+            && (
+              (incoming().status in ['reunited', 'closed'] && !('photo' in incoming()))
+              || (!(incoming().status in ['reunited', 'closed']) && !('photo' in incoming().diff(existing()).affectedKeys()))
+            )
+            && (
+              isAdmin()
+              || isCoordinatorInScope(existing())
+              || (existing().reporterId == request.auth.uid && incoming().status == 'closed')
+            )
+          )
+          ||
+          (
+            existing().reporterId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['photoConsent', 'updatedAt'])
+            && incoming().photoConsent == false
+            && incoming().updatedAt == request.time
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    function isValidMissingIndexFields(data) {
+      return data.keys().hasAll(['name', 'age', 'city', 'stateName', 'status'])
+        && data.keys().hasOnly(['name', 'age', 'city', 'stateName', 'status', 'thumbnail', 'coordinatorPhone'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.age is int && data.age >= 18 && data.age <= 120
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 100
+        && data.stateName is string && data.stateName.size() >= 2 && data.stateName.size() <= 80
+        && data.status in ['verified', 'information_received']
+        && (!('thumbnail' in data) || (data.thumbnail is string && data.thumbnail.size() >= 30 && data.thumbnail.size() <= 55000 && data.thumbnail[0:23] == 'data:image/jpeg;base64,'))
+        && (!('coordinatorPhone' in data) || (data.coordinatorPhone is string && data.coordinatorPhone.size() == 13 && data.coordinatorPhone.matches('^\\+91[6-9][0-9]{9}$')));
+    }
+
+    function canPublishMissingThumbnail(caseId) {
+      return !('thumbnail' in incoming())
+        || (
+          exists(/databases/$(database)/documents/missingPersons/$(caseId))
+          && get(/databases/$(database)/documents/missingPersons/$(caseId)).data.get('photoConsent', false) == true
+          && get(/databases/$(database)/documents/missingPersons/$(caseId)).data.get('age', 0) >= 18
+        );
+    }
+
+    match /missingIndex/{caseId} {
+      // Searchable by signed-in users; only verified adults (18+) with minimal fields
+      allow get, list: if isSignedIn();
+
+      allow create: if isEmailVerified()
+        && isValidId(caseId)
+        && (isAdmin() || isCoordinatorInScope(incoming()))
+        && isValidMissingIndexFields(incoming())
+        && canPublishMissingThumbnail(caseId);
+
+      allow update: if isEmailVerified()
+        && isValidId(caseId)
+        && (isAdmin() || (isCoordinatorInScope(existing()) && isCoordinatorInScope(incoming())))
+        && isValidMissingIndexFields(incoming())
+        && canPublishMissingThumbnail(caseId);
+
+      allow delete: if isEmailVerified()
+        && isValidId(caseId)
+        && (
+          isAdmin()
+          || (resource != null && isCoordinatorInScope(existing()))
+          || (
+            exists(/databases/$(database)/documents/missingPersons/$(caseId))
+            && get(/databases/$(database)/documents/missingPersons/$(caseId)).data.get('reporterId', '') == request.auth.uid
+          )
+        );
+    }
+
+    function isValidSightingFields(data) {
+      return data.keys().hasAll([
+          'place',
+          'seenAt',
+          'note',
+          'phone',
+          'stateName',
+          'city',
+          'reporterId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'caseId',
+          'place',
+          'seenAt',
+          'note',
+          'phone',
+          'stateName',
+          'city',
+          'reporterId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && (!('caseId' in data) || data.caseId == null || isValidId(data.caseId))
+        && data.place is string && data.place.size() >= 2 && data.place.size() <= 200
+        && data.seenAt is timestamp
+        && data.note is string && data.note.size() >= 5 && data.note.size() <= 1000
+        && data.phone is string && data.phone.size() == 13 && data.phone.matches('^\\+91[6-9][0-9]{9}$')
+        && data.stateName is string && data.stateName.size() >= 2 && data.stateName.size() <= 80
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 100
+        && isValidId(data.reporterId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /sightings/{sightingId} {
+      // Readable only by the user who submitted it, admin, or in-scope coordinator
+      allow get, list: if isEmailVerified()
+        && (
+          isAdmin()
+          || resource.data.reporterId == request.auth.uid
+          || isCoordinatorInScope(resource.data)
+        );
+
+      allow create: if isEmailVerified()
+        && isValidId(sightingId)
+        && isValidSightingFields(incoming())
+        && incoming().reporterId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Only admin or in-scope coordinator may link or unlink a sighting to a case
+      allow update: if isEmailVerified()
+        && isValidId(sightingId)
+        && (isAdmin() || isCoordinatorInScope(existing()))
+        && incoming().diff(existing()).affectedKeys().hasOnly(['caseId', 'updatedAt'])
+        && (!('caseId' in incoming()) || incoming().caseId == null || isValidId(incoming().caseId))
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
   }
 }
