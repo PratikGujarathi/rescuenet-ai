@@ -563,6 +563,121 @@
     "resourceLegend": "Resources",
     "resolved24hNote": "Resolved pins stay visible for 24 hours."
   },
+  "alerts": {
+    "title": "Early Warning Alerts",
+    "subtitle": "Official NDMA SACHET alerts, 3-day rain forecast indication, and river level trend estimates for India.",
+    "selectPrompt": "Select a state and city to check alerts.",
+    "loading": "Refreshing...",
+    "refresh": "Refresh",
+    "loadingData": "Checking official alerts and weather forecast...",
+    "lastUpdated": "Last updated: {{time}}",
+    "emptySelectTitle": "Select a location to check alerts",
+    "emptySelectBody": "Choose your state and city above. Your last selection is remembered automatically for next time.",
+    "officialSectionTitle": "Official alerts",
+    "officialSectionNote": "Shown verbatim from NDMA SACHET without rewriting or guessing.",
+    "officialUnavailableTitle": "Official NDMA SACHET alerts are temporarily unavailable",
+    "officialUnavailableBody": "We could not reach the official NDMA SACHET feed right now. Do not assume there are no alerts — please check the official portal directly.",
+    "visitSachet": "Open NDMA SACHET portal",
+    "officialNoneTitle": "No active official alerts",
+    "officialNoneBody": "No active (non-expired) alerts in the NDMA SACHET feed matched {{place}} at the time of this check.",
+    "severityLabel": "Severity",
+    "areaLabel": "Area",
+    "timeLabel": "Time",
+    "issuerLabel": "Issued by",
+    "expiresLabel": "Expires",
+    "sourceLink": "View official NDMA SACHET alert",
+    "forecastSectionTitle": "Forecast indication (not an official warning)",
+    "forecastDisclaimer": "This is a weather forecast indication from Open-Meteo, not an official government warning.",
+    "imdLegend": "IMD daily rainfall levels: Heavy 64.5 mm+, Very heavy 115.6 mm+, Extremely heavy 204.5 mm+.",
+    "forecastSelectCityHint": "Select a city from the dropdown to see the 3-day forecast and river trend estimate.",
+    "forecastUnavailable": "Weather forecast data is temporarily unavailable right now.",
+    "rainLabel": "Rain",
+    "windLabel": "Max wind",
+    "tempLabel": "Temperature",
+    "imd": {
+      "none": "No rain",
+      "light_moderate": "Light / moderate",
+      "heavy": "Heavy (64.5 mm+)",
+      "very_heavy": "Very heavy (115.6 mm+)",
+      "extremely_heavy": "Extremely heavy (204.5 mm+)"
+    },
+    "riverTitle": "River level trend (estimate)",
+    "riverEstimateNote": "Modeled estimate showing only direction of change — not an official flood gauge warning.",
+    "riverEstimateTag": "Estimated trend only",
+    "riverTrend": {
+      "rising": "Rising",
+      "steady": "Steady",
+      "falling": "Falling"
+    },
+    "riverNoData": "No river trend estimate is available for these coordinates.",
+    "riverUnavailable": "River trend estimate is temporarily unavailable right now.",
+    "recentIncidentsCityTitle": "Recent incidents in this city",
+    "recentIncidentsStateTitle": "Recent incidents in this state",
+    "recentIncidentsNote": "Active & last 24h resolved public pins in {{place}}",
+    "viewLiveMap": "Live Map",
+    "explainTitle": "Plain-language summary",
+    "explainSubtitle": "Summarises only the active official alerts, forecast, and river data shown on this page.",
+    "explainButton": "Explain simply",
+    "explaining": "Summarising...",
+    "explainError": "Could not generate a plain-language summary right now.",
+    "aiBadge": "AI summary",
+    "templateBadge": "Template summary",
+    "template": {
+      "officialUnavailable": "The official NDMA SACHET feed is temporarily unavailable for {{place}}. Please check sachet.ndma.gov.in directly and do not assume there are no alerts.",
+      "officialActive_one": "There is {{count}} active official alert for {{place}}. Most severe: {{top}} ({{severity}}).",
+      "officialActive_other": "There are {{count}} active official alerts for {{place}}. Most severe: {{top}} ({{severity}}).",
+      "officialNone": "There are no active official NDMA SACHET alerts for {{place}} right now.",
+      "forecastPeak": "Forecast indication (not an official warning): highest expected daily rain in the next 3 days is {{rain}} mm ({{level}}).",
+      "forecastUnavailable": "Forecast data is not available for this selection.",
+      "riverEstimate": "Estimated river level trend (not an official warning): {{trend}}.",
+      "incidentsCount": "Public map pins recorded in this area: {{count}}."
+    },
+    "safetyTipsTitle": "Safety tips",
+    "safetyLevelLabel": {
+      "official": "Official alert active",
+      "extremely_heavy": "Extremely heavy rain indication",
+      "very_heavy": "Very heavy rain indication",
+      "heavy": "Heavy rain indication",
+      "normal": "General preparedness"
+    },
+    "safetyTips": {
+      "official": [
+        "Follow instructions from local authorities, NDRF, and SDMA immediately.",
+        "Keep your phone charged, carry essential medicines and documents in a waterproof bag.",
+        "Avoid low-lying areas, flooded roads, bridges, and riverbanks.",
+        "Call 112 immediately if life is in danger."
+      ],
+      "extremely_heavy": [
+        "Stay indoors in a safe, elevated place and avoid all non-essential travel.",
+        "Prepare for possible waterlogging, power cuts, and road closures.",
+        "Move vehicles and essentials to higher ground if you live near drains or rivers.",
+        "Check official NDMA SACHET alerts frequently and keep 112 saved."
+      ],
+      "very_heavy": [
+        "Limit travel and avoid walking or driving through moving water.",
+        "Clear household drains and unplug unused electrical appliances if water enters.",
+        "Store clean drinking water and keep torches and a power bank ready.",
+        "Watch local administration advisories for updates."
+      ],
+      "heavy": [
+        "Carry rain protection and allow extra time for travel due to slippery roads.",
+        "Avoid parking under weak trees or old signboards.",
+        "Watch for waterlogging in low-lying lanes and underpasses.",
+        "Keep emergency numbers (112, 108, 1078) handy."
+      ],
+      "normal": [
+        "Save national emergency numbers: 112 (Emergency), 1078 (NDMA), 108 (Ambulance).",
+        "Know your nearest shelter or high-ground area in case weather turns suddenly.",
+        "Keep a basic kit ready with drinking water, torch, and essential medicines.",
+        "Check this page or NDMA SACHET before travelling during monsoon or storms."
+      ]
+    },
+    "homeBannerTitle_one": "{{count}} official NDMA SACHET alert for {{place}}",
+    "homeBannerTitle_other": "{{count}} official NDMA SACHET alerts for {{place}}",
+    "homeBannerCta": "View alerts",
+    "creditsPrefix": "Sources:",
+    "openMeteoCredit": "Weather data by Open-Meteo.com"
+  },
   "common": {
     "notFoundTitle": "Page not found",
     "notFoundBody": "The page you are looking for does not exist or has been moved.",

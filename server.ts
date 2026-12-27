@@ -6,6 +6,8 @@ import { fileURLToPath } from 'url';
 import healthHandler from './api/health.js';
 import analyzeHandler from './api/analyze.js';
 import matchReasonHandler from './api/match-reason.js';
+import alertsHandler from './api/alerts.js';
+import alertsExplainHandler from './api/alerts-explain.js';
 import type { ApiRequest, ApiResponse } from './api/_types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -13,7 +15,25 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
 
-app.use(express.json({ limit: '16kb' }));
+app.use(express.json({ limit: '32kb' }));
+
+// Always return JSON (with a code) for JSON body-parser errors on /api/*
+app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (!err || !req.originalUrl.startsWith('/api/')) {
+    next(err);
+    return;
+  }
+  const errObj = err as { type?: string; status?: number };
+  if (errObj.type === 'entity.too.large' || errObj.status === 413) {
+    res.status(413).json({ error: 'Request body too large', code: 'BODY_TOO_LARGE' });
+    return;
+  }
+  if (errObj.type === 'entity.parse.failed' || errObj.status === 400) {
+    res.status(400).json({ error: 'Invalid JSON request body', code: 'BAD_JSON' });
+    return;
+  }
+  next(err);
+});
 
 // Mount Vercel-style /api handlers through a thin Express adapter
 app.all('/api/health', (req, res) => {
@@ -38,6 +58,28 @@ app.all('/api/match-reason', async (req, res) => {
     console.error('Unhandled /api/match-reason error:', error instanceof Error ? error.message : String(error));
     if (!res.headersSent) {
       res.status(500).json({ error: 'Internal server error' });
+    }
+  }
+});
+
+app.all('/api/alerts', async (req, res) => {
+  try {
+    await alertsHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
+  } catch (error) {
+    console.error('Unhandled /api/alerts error:', error instanceof Error ? error.message : String(error));
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  }
+});
+
+app.all('/api/alerts-explain', async (req, res) => {
+  try {
+    await alertsExplainHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
+  } catch (error) {
+    console.error('Unhandled /api/alerts-explain error:', error instanceof Error ? error.message : String(error));
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
     }
   }
 });

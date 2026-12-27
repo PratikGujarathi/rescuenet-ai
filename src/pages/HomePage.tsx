@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -16,6 +16,13 @@ import {
 } from 'lucide-react';
 import { PRIORITY_LEVELS } from '../lib/priorities';
 import { useAuth } from '../contexts/AuthContext';
+import {
+  fetchEarlyWarningAlerts,
+  filterAndSortActiveAlerts,
+  loadLastAlertLocation,
+  resolveSelectedCity,
+  type OfficialAlertItem,
+} from '../lib/alertsService';
 
 const NATIONAL_HELPLINES = [
   { number: '112', labelKey: 'home.helplines.national' },
@@ -26,6 +33,58 @@ const NATIONAL_HELPLINES = [
 export function HomePage() {
   const { t } = useTranslation();
   const { user, profile, isCoordinator, isAdmin } = useAuth();
+  const [bannerState, setBannerState] = useState<{
+    place: string;
+    count: number;
+    topAlert: OfficialAlertItem;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!user) {
+      setBannerState(null);
+      return;
+    }
+    const saved = loadLastAlertLocation();
+    if (!saved || !saved.stateName.trim()) {
+      setBannerState(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    const cityName = resolveSelectedCity(saved);
+    const place = cityName ? `${cityName}, ${saved.stateName}` : saved.stateName;
+
+    (async () => {
+      try {
+        const idToken = await user.getIdToken();
+        if (controller.signal.aborted) {
+          return;
+        }
+        const res = await fetchEarlyWarningAlerts(
+          idToken,
+          { state: saved.stateName, city: cityName || undefined },
+          controller.signal
+        );
+        const activeAlerts =
+          res.official.status === 'ok'
+            ? filterAndSortActiveAlerts(res.official.alerts, Date.now())
+            : [];
+        if (!controller.signal.aborted && activeAlerts.length > 0) {
+          setBannerState({
+            place,
+            count: activeAlerts.length,
+            topAlert: activeAlerts[0],
+          });
+        } else if (!controller.signal.aborted) {
+          setBannerState(null);
+        }
+      } catch {
+        // Keep Home quiet if the alert check fails
+      }
+    })();
+
+    return () => controller.abort();
+  }, [user]);
 
   const featureModules = useMemo(() => {
     const items = [
@@ -108,6 +167,35 @@ export function HomePage() {
 
   return (
     <div className="space-y-10 sm:space-y-12">
+      {bannerState && (
+        <div
+          role="alert"
+          className="bg-red-50 border border-red-300 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm"
+        >
+          <div className="flex items-start gap-3 min-w-0">
+            <AlertTriangle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-xs sm:text-sm font-bold text-red-900">
+                {t('alerts.homeBannerTitle', {
+                  place: bannerState.place,
+                  count: bannerState.count,
+                })}
+              </p>
+              <p className="text-sm text-red-950 font-medium leading-snug break-words">
+                {bannerState.topAlert.title}
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/alerts"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-red-700 hover:bg-red-800 rounded-xl transition-colors whitespace-nowrap shrink-0"
+          >
+            <span>{t('alerts.homeBannerCta')}</span>
+            <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+          </Link>
+        </div>
+      )}
+
       <section className="bg-navy-900 text-white rounded-2xl overflow-hidden shadow-sm border border-navy-800">
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
           <div className="lg:col-span-8 p-6 sm:p-10 lg:p-12 flex flex-col justify-center">
