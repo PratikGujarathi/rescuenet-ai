@@ -23,6 +23,7 @@ import { BrandLogo } from '../BrandLogo';
 import { EmergencyBanner } from '../EmergencyBanner';
 import { LanguageSwitcher } from '../LanguageSwitcher';
 import { UserAvatar } from '../UserAvatar';
+import { EscalationBanner } from '../coordinator/EscalationBanner';
 import { useAuth } from '../../contexts/AuthContext';
 
 const DESKTOP_PRIMARY_LINKS = [
@@ -278,6 +279,8 @@ export function AppLayout() {
           </div>
         </div>
       </header>
+
+      <EscalationBanner />
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-10 pb-24 lg:pb-12">
         <Outlet />

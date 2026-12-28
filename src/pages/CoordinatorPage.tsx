@@ -31,6 +31,7 @@ import { SheltersTab } from '../components/coordinator/SheltersTab';
 import { RoadReportsTab } from '../components/coordinator/RoadReportsTab';
 import { MissingPersonsTab } from '../components/coordinator/MissingPersonsTab';
 import { ResourceMatchingSection } from '../components/coordinator/ResourceMatchingSection';
+import { EscalationBadge } from '../components/coordinator/EscalationBadge';
 import { useAuth } from '../contexts/AuthContext';
 import { extractFirestoreErrorCode } from '../lib/firebase';
 import { getCategoryIcon } from '../lib/domainIcons';
@@ -81,6 +82,7 @@ import {
   type SightingReport,
 } from '../lib/missingPersonsService';
 import { clusterActiveRequests, detectPossibleDuplicates } from '../lib/clustering';
+import { getRequestEscalationState } from '../lib/escalation';
 
 type MainTab =
   | 'overview'
@@ -134,6 +136,7 @@ export function CoordinatorPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const [escalatedOnly, setEscalatedOnly] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [confirmResolveId, setConfirmResolveId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -161,13 +164,25 @@ export function CoordinatorPage() {
     };
   }, []);
 
-  // Recompute waiting-time points every 60 seconds
+  const hasCriticalPending = useMemo(
+    () =>
+      requests.some((req) => {
+        if (req.status !== 'pending') {
+          return false;
+        }
+        return getEffectivePriority(req, nowMs) === 'critical';
+      }),
+    [requests, nowMs]
+  );
+
+  // Tick every second when Critical pending requests exist for live countdown; otherwise every 60s
   useEffect(() => {
+    const intervalMs = hasCriticalPending ? 1000 : 60000;
     const timer = window.setInterval(() => {
       setNowMs(Date.now());
-    }, 60000);
+    }, intervalMs);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [hasCriticalPending]);
 
   useEffect(() => {
     if (!profile) {
@@ -303,6 +318,55 @@ export function CoordinatorPage() {
       unsubMissingSightings?.();
     };
   }, [profile]);
+
+  // Deep-link from Escalation Banner (?tab=requests&escalated=1) or status/priority params
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    const statusParam = searchParams.get('status');
+    const priorityParam = searchParams.get('priority');
+    const escalatedParam = searchParams.get('escalated');
+    if (!tabParam && !statusParam && !priorityParam && !escalatedParam) {
+      return;
+    }
+
+    const allowedTabs: MainTab[] = [
+      'overview',
+      'requests',
+      'incidents',
+      'resources',
+      'shelters',
+      'roadReports',
+      'missingPersons',
+    ];
+    if (tabParam && allowedTabs.includes(tabParam as MainTab)) {
+      setMainTab(tabParam as MainTab);
+    }
+
+    if (escalatedParam === '1' || escalatedParam === 'true') {
+      setMainTab('requests');
+      setStatusFilter('pending');
+      setPriorityFilter('critical');
+      setCategoryFilter('all');
+      setEscalatedOnly(true);
+    } else {
+      setEscalatedOnly(false);
+      const allowedStatuses: StatusFilter[] = ['all', 'pending', 'assigned', 'resolved', 'cancelled'];
+      if (statusParam && allowedStatuses.includes(statusParam as StatusFilter)) {
+        setStatusFilter(statusParam as StatusFilter);
+      }
+      const allowedPriorities: PriorityFilter[] = ['all', 'critical', 'high', 'medium', 'low'];
+      if (priorityParam && allowedPriorities.includes(priorityParam as PriorityFilter)) {
+        setPriorityFilter(priorityParam as PriorityFilter);
+      }
+    }
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('tab');
+    nextParams.delete('status');
+    nextParams.delete('priority');
+    nextParams.delete('escalated');
+    setSearchParams(nextParams, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   // Deep-link from Live Map popup (?request=<id>)
   useEffect(() => {
@@ -481,7 +545,8 @@ export function CoordinatorPage() {
         const liveBreakdown = getLiveScoreBreakdown(req, nowMs);
         const effectivePriority = getEffectivePriority(req, nowMs);
         const liveScore = liveBreakdown?.totalScore ?? req.priorityScore ?? -1;
-        return { req, liveBreakdown, effectivePriority, liveScore };
+        const escalation = getRequestEscalationState(req, effectivePriority, nowMs);
+        return { req, liveBreakdown, effectivePriority, liveScore, escalation };
       }),
     [requests, nowMs]
   );
@@ -538,6 +603,28 @@ export function CoordinatorPage() {
   );
 
   const filteredItems = useMemo(() => {
+    if (escalatedOnly) {
+      return enrichedRequests
+        .filter(({ escalation }) => Boolean(escalation?.isEscalated))
+        .sort((a, b) => (b.escalation?.elapsedMs ?? 0) - (a.escalation?.elapsedMs ?? 0));
+    }
+
+    const getPriorityRank = (priority: TriagePriority | null): number => {
+      if (priority === 'critical') {
+        return 0;
+      }
+      if (priority === null) {
+        return 1; // Not yet analysed comes just after Critical
+      }
+      if (priority === 'high') {
+        return 2;
+      }
+      if (priority === 'medium') {
+        return 3;
+      }
+      return 4;
+    };
+
     const filtered = enrichedRequests.filter(({ req, effectivePriority }) => {
       if (statusFilter !== 'all' && req.status !== statusFilter) {
         return false;
@@ -552,14 +639,28 @@ export function CoordinatorPage() {
     });
 
     return filtered.sort((a, b) => {
-      if (b.liveScore !== a.liveScore) {
-        return b.liveScore - a.liveScore;
+      const aOpen = a.req.status === 'pending' || a.req.status === 'assigned';
+      const bOpen = b.req.status === 'pending' || b.req.status === 'assigned';
+      if (aOpen !== bOpen) {
+        return aOpen ? -1 : 1;
       }
-      const aMs = a.req.createdAt?.toMillis() ?? a.req.updatedAt?.toMillis() ?? 0;
-      const bMs = b.req.createdAt?.toMillis() ?? b.req.updatedAt?.toMillis() ?? 0;
-      return bMs - aMs;
+
+      const aCreatedMs = a.req.createdAt?.toMillis() ?? a.req.updatedAt?.toMillis() ?? 0;
+      const bCreatedMs = b.req.createdAt?.toMillis() ?? b.req.updatedAt?.toMillis() ?? 0;
+
+      // Resolved and cancelled requests always come last, newest first regardless of priority
+      if (!aOpen && !bOpen) {
+        return bCreatedMs - aCreatedMs;
+      }
+
+      // Open requests: Critical, unanalysed, High, Medium, Low; newest first inside each group
+      const rankDiff = getPriorityRank(a.effectivePriority) - getPriorityRank(b.effectivePriority);
+      if (rankDiff !== 0) {
+        return rankDiff;
+      }
+      return bCreatedMs - aCreatedMs;
     });
-  }, [enrichedRequests, statusFilter, priorityFilter, categoryFilter]);
+  }, [enrichedRequests, statusFilter, priorityFilter, categoryFilter, escalatedOnly]);
 
   const selectedEntry = useMemo(
     () => enrichedRequests.find((item) => item.req.id === selectedId) ?? null,
@@ -947,9 +1048,12 @@ export function CoordinatorPage() {
                 <button
                   key={tab.key}
                   type="button"
-                  onClick={() => setStatusFilter(tab.key)}
+                  onClick={() => {
+                    setEscalatedOnly(false);
+                    setStatusFilter(tab.key);
+                  }}
                   className={`px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                    statusFilter === tab.key
+                    !escalatedOnly && statusFilter === tab.key
                       ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
@@ -960,13 +1064,36 @@ export function CoordinatorPage() {
             </div>
           </div>
 
+          {escalatedOnly && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 text-xs sm:text-sm text-red-900">
+              <span className="font-semibold">
+                {t('escalation.filterActiveBanner', { count: filteredItems.length })}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEscalatedOnly(false);
+                  setStatusFilter('all');
+                  setPriorityFilter('all');
+                  setCategoryFilter('all');
+                }}
+                className="text-xs font-semibold text-red-800 hover:underline whitespace-nowrap"
+              >
+                {t('escalation.clearFilter')}
+              </button>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <label className="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-600">
                 <span className="font-medium">{t('coordinatorTriage.priorityFilter')}</span>
                 <select
                   value={priorityFilter}
-                  onChange={(e) => setPriorityFilter(e.target.value as PriorityFilter)}
+                  onChange={(e) => {
+                    setEscalatedOnly(false);
+                    setPriorityFilter(e.target.value as PriorityFilter);
+                  }}
                   className="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-navy-800/30"
                 >
                   <option value="all">{t('coordinatorTriage.allPriorities')}</option>
@@ -982,7 +1109,10 @@ export function CoordinatorPage() {
                 <span className="font-medium">{t('coordinatorTriage.categoryFilter')}</span>
                 <select
                   value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value as CategoryFilter)}
+                  onChange={(e) => {
+                    setEscalatedOnly(false);
+                    setCategoryFilter(e.target.value as CategoryFilter);
+                  }}
                   className="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-navy-800/30"
                 >
                   <option value="all">{t('coordinatorTriage.allCategories')}</option>
@@ -995,7 +1125,11 @@ export function CoordinatorPage() {
               </label>
             </div>
 
-            <p className="text-xs text-slate-500">{t('coordinatorTriage.sortNote')}</p>
+            <p className="text-xs text-slate-500">
+              {escalatedOnly
+                ? t('escalation.sortNoteEscalated')
+                : t('coordinatorTriage.sortNote')}
+            </p>
           </div>
 
           {analyzingId && !loading && (
@@ -1019,15 +1153,20 @@ export function CoordinatorPage() {
           />
         ) : (
           <div className="space-y-3">
-            {filteredItems.map(({ req, liveBreakdown, effectivePriority, liveScore }) => {
+            {filteredItems.map(({ req, liveBreakdown, effectivePriority, liveScore, escalation }) => {
               const flags = getFlagLabels(req);
               const isBusyAnalyzing = analyzingId === req.id || reanalyzingId === req.id;
               const needsReview = Boolean(req.analysis?.needsReview);
+              const isEscalated = Boolean(escalation?.isEscalated);
 
               return (
                 <article
                   key={req.id}
-                  className="bg-white border border-slate-200 hover:border-slate-300 rounded-xl p-5 space-y-3 transition-colors"
+                  className={`rounded-xl p-5 space-y-3 transition-colors border ${
+                    isEscalated
+                      ? 'bg-red-50/35 border-red-300 hover:border-red-400'
+                      : 'bg-white border-slate-200 hover:border-slate-300'
+                  }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-1 min-w-0">
@@ -1073,6 +1212,7 @@ export function CoordinatorPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {escalation && <EscalationBadge state={escalation} />}
                       {effectivePriority ? (
                         <PriorityBadge level={effectivePriority} />
                       ) : isBusyAnalyzing ? (
@@ -1207,6 +1347,9 @@ export function CoordinatorPage() {
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" aria-hidden="true" />
                     <span>{t('incidents.possibleDuplicate')}</span>
                   </span>
+                )}
+                {selectedEntry.escalation && (
+                  <EscalationBadge state={selectedEntry.escalation} />
                 )}
                 {selectedEntry.effectivePriority && (
                   <PriorityBadge level={selectedEntry.effectivePriority} />

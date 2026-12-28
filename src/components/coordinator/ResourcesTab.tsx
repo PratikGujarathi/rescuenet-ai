@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
+  AlertTriangle,
   Loader2,
   MapPin,
   Package,
@@ -56,7 +57,7 @@ export function ResourcesTab({ profile, userId, resources, loading }: ResourcesT
 
   // Form state
   const [name, setName] = useState('');
-  const [type, setType] = useState<ResourceType>('rescue_boat');
+  const [type, setType] = useState<ResourceType | ''>('');
   const [totalStr, setTotalStr] = useState('1');
   const [phone, setPhone] = useState('');
   const [location, setLocation] = useState<IndiaLocationValue>(EMPTY_INDIA_LOCATION);
@@ -108,7 +109,7 @@ export function ResourcesTab({ profile, userId, resources, loading }: ResourcesT
   const openAddForm = () => {
     setEditing(null);
     setName('');
-    setType('rescue_boat');
+    setType('');
     setTotalStr('1');
     setPhone('');
     setArea('');
@@ -182,6 +183,11 @@ export function ResourcesTab({ profile, userId, resources, loading }: ResourcesT
       return;
     }
 
+    if (!type) {
+      setFormError({ key: 'resources.errors.typeRequired' });
+      return;
+    }
+
     const totalNum = Number(totalStr);
     if (!Number.isInteger(totalNum) || totalNum < 0 || totalNum > 1000000) {
       setFormError({ key: 'resources.errors.total' });
@@ -189,9 +195,14 @@ export function ResourcesTab({ profile, userId, resources, loading }: ResourcesT
     }
 
     if (editing) {
-      const assigned = Math.max(0, editing.total - editing.available);
-      if (totalNum < assigned) {
-        setFormError({ key: 'resources.errors.totalBelowAssigned', minTotal: assigned });
+      const usedOrAssigned = Math.max(0, editing.total - editing.available);
+      if (totalNum < usedOrAssigned) {
+        setFormError({
+          key: isReturnableResourceType(editing.type)
+            ? 'resources.errors.totalBelowAssigned'
+            : 'resources.errors.totalBelowUsed',
+          minTotal: usedOrAssigned,
+        });
         return;
       }
     }
@@ -247,8 +258,14 @@ export function ResourcesTab({ profile, userId, resources, loading }: ResourcesT
       setFormOpen(false);
     } catch (error) {
       if (error instanceof Error && error.message === 'TOTAL_BELOW_ASSIGNED') {
-        const assigned = editing ? Math.max(0, editing.total - editing.available) : 0;
-        setFormError({ key: 'resources.errors.totalBelowAssigned', minTotal: assigned });
+        const usedOrAssigned = editing ? Math.max(0, editing.total - editing.available) : 0;
+        const isConsumableEdit = editing ? !isReturnableResourceType(editing.type) : false;
+        setFormError({
+          key: isConsumableEdit
+            ? 'resources.errors.totalBelowUsed'
+            : 'resources.errors.totalBelowAssigned',
+          minTotal: usedOrAssigned,
+        });
       } else {
         setFormError({
           key: 'resources.errors.saveFailed',
@@ -274,6 +291,33 @@ export function ResourcesTab({ profile, userId, resources, loading }: ResourcesT
       setBusyToggleId(null);
     }
   };
+
+  const resolvedStateForCheck = isAdmin
+    ? location.stateName.trim()
+    : (profile.scopeState ?? '').trim();
+  const resolvedCityForCheck = isCityCoordinator
+    ? (profile.scopeCity ?? '').trim()
+    : location.isOtherCity
+      ? location.customCity.trim()
+      : location.city.trim();
+
+  const duplicateResourceInCity = useMemo(() => {
+    const normalizedName = name.trim().toLowerCase();
+    const normalizedCity = resolvedCityForCheck.toLowerCase();
+    const normalizedState = resolvedStateForCheck.toLowerCase();
+    if (!formOpen || normalizedName.length < 2 || !normalizedCity) {
+      return null;
+    }
+    return (
+      resources.find(
+        (r) =>
+          (!editing || r.id !== editing.id) &&
+          r.name.trim().toLowerCase() === normalizedName &&
+          r.city.trim().toLowerCase() === normalizedCity &&
+          (!normalizedState || r.stateName.trim().toLowerCase() === normalizedState)
+      ) ?? null
+    );
+  }, [formOpen, name, resolvedCityForCheck, resolvedStateForCheck, resources, editing]);
 
   const filteredResources = resources.filter(
     (res) => typeFilter === 'all' || res.type === typeFilter
@@ -445,6 +489,7 @@ export function ResourcesTab({ profile, userId, resources, loading }: ResourcesT
             onClick={() => setFormOpen(false)}
           />
           <form
+            noValidate
             onSubmit={handleSubmit}
             className="relative bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto"
           >
@@ -484,26 +529,54 @@ export function ResourcesTab({ profile, userId, resources, loading }: ResourcesT
                 </div>
               )}
 
-              <label className="block space-y-1.5 text-sm">
-                <span className="font-medium text-slate-800">{t('resources.nameLabel')}</span>
-                <input
-                  type="text"
-                  maxLength={120}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={t('resources.namePlaceholder')}
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-800/30"
-                />
-              </label>
+              <div className="space-y-1.5">
+                <label className="block space-y-1.5 text-sm">
+                  <span className="font-medium text-slate-800">{t('resources.nameLabel')}</span>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={t('resources.namePlaceholder')}
+                    className={`w-full min-h-[42px] px-3.5 py-2 rounded-lg bg-white border text-slate-900 focus:outline-none focus:ring-2 ${
+                      duplicateResourceInCity
+                        ? 'border-amber-400 focus:ring-amber-500/30'
+                        : 'border-slate-300 focus:ring-navy-800/30'
+                    }`}
+                  />
+                </label>
+                {duplicateResourceInCity && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900"
+                  >
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+                    <p>
+                      {t('resources.duplicateNameWarning', {
+                        name: duplicateResourceInCity.name,
+                        city: duplicateResourceInCity.city,
+                      })}
+                    </p>
+                  </div>
+                )}
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="block space-y-1.5 text-sm">
-                  <span className="font-medium text-slate-800">{t('resources.typeLabel')}</span>
+                  <span className="font-medium text-slate-800">
+                    {t('resources.typeLabel')}
+                    <span className="text-red-600 ml-0.5" aria-hidden="true">*</span>
+                  </span>
                   <select
+                    required
                     value={type}
-                    onChange={(e) => setType(e.target.value as ResourceType)}
+                    onChange={(e) => setType(e.target.value as ResourceType | '')}
                     className="w-full min-h-[42px] px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-800/30"
                   >
+                    <option value="" disabled>
+                      {t('resources.typePlaceholder')}
+                    </option>
                     {RESOURCE_TYPES.map((rt) => (
                       <option key={rt} value={rt}>
                         {t(`resources.types.${rt}`)}
@@ -525,9 +598,14 @@ export function ResourcesTab({ profile, userId, resources, loading }: ResourcesT
                   />
                   {editing && (
                     <span className="block text-xs text-slate-500 tabular-nums">
-                      {t('resources.inUseHint', {
-                        count: Math.max(0, editing.total - editing.available),
-                      })}
+                      {t(
+                        isReturnableResourceType(editing.type)
+                          ? 'resources.inUseHint'
+                          : 'resources.alreadyUsedHint',
+                        {
+                          count: Math.max(0, editing.total - editing.available),
+                        }
+                      )}
                     </span>
                   )}
                 </label>

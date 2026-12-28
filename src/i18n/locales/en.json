@@ -387,7 +387,7 @@
     "categoryFilter": "Category",
     "allPriorities": "All priorities",
     "allCategories": "All categories",
-    "sortNote": "Sorted by highest priority score first. Waiting time points refresh every minute."
+    "sortNote": "Open requests first (Critical, Unanalysed, High, Medium, Low), newest first. Resolved and cancelled last."
   },
   "coordinatorTabs": {
     "overview": "Overview",
@@ -411,9 +411,12 @@
     "nameLabel": "Resource name",
     "namePlaceholder": "e.g. NDRF Boat Unit 3 or Relief Camp Depot",
     "typeLabel": "Resource type",
+    "typePlaceholder": "Select resource type",
     "totalLabel": "Total stock",
     "availableLabel": "Available",
     "inUseHint": "Currently assigned: {{count}}. Total cannot be below this.",
+    "alreadyUsedHint": "Already used: {{count}}. Total cannot be below this.",
+    "duplicateNameWarning": "A resource named \"{{name}}\" already exists in {{city}}. You can still save if this is a separate entry.",
     "returnable": "Returns on resolve",
     "consumable": "Consumable",
     "active": "Active",
@@ -445,8 +448,10 @@
     },
     "errors": {
       "name": "Please enter a resource name (2 to 120 characters).",
+      "typeRequired": "Please select a resource type.",
       "total": "Please enter a valid whole number for total stock.",
       "totalBelowAssigned": "Total stock cannot be lower than currently assigned quantity ({{min}}).",
+      "totalBelowUsed": "Total stock cannot be lower than already used quantity ({{min}}).",
       "phone": "Please enter a valid 10-digit Indian mobile number.",
       "state": "Please select a state or union territory.",
       "city": "Please select a city or town.",
@@ -941,6 +946,59 @@
     "enlargePhoto": "View larger photo of {{name}}",
     "noPhotoPlaceholder": "No photo available",
     "callCoordinator": "Call coordinator"
+  },
+  "shortage": {
+    "title": "Resource shortage",
+    "estimateBadge": "Estimate",
+    "subtitle": "Open pending requests compared against available active stock in the same city.",
+    "cityFilterLabel": "Filter by city",
+    "allCities": "All cities",
+    "aiButton": "AI advice",
+    "aiLoading": "Getting advice…",
+    "aiTitle": "Resource shortage advice",
+    "aiSourceGemini": "AI advice (from current estimates)",
+    "aiSourceTemplate": "Summary advice (template fallback)",
+    "aiFallbackNote": "AI was unavailable, so this summary was built from the same numbers.",
+    "dismissAdvice": "Dismiss advice",
+    "colResource": "Resource type",
+    "colCity": "City",
+    "colNeed": "Need (Estimate)",
+    "needShort": "Need (Est.)",
+    "colAvailable": "Available",
+    "colGap": "Gap",
+    "colLevel": "Level",
+    "demandMeta": "{{requests}} pending · {{people}} people",
+    "levels": {
+      "shortage": "Shortage",
+      "low": "Low",
+      "ok": "OK"
+    },
+    "emptyTitle": "No shortages or low-stock alerts",
+    "emptyBody": "There are no open pending requests with mapped resource needs and no active resources below 20% stock.",
+    "formulaNote": "Estimate rules: food & water = 1 per person; shelter kit, blankets & medicine kit = 1 per 4 people; teams & vehicles = 1 per pending request. Low = under 20% of total stock.",
+    "template": {
+      "topShortage": "Prioritize {{resource}} in {{city}}: estimated need is {{need}}, available is {{available}} (gap of {{gap}}).",
+      "secondShortage": "Next highest gap is {{resource}} in {{city}} (short by {{gap}}). Total resource shortages across view: {{count}}.",
+      "lowStock": "Watch low stock for {{resource}} in {{city}} ({{available}} of {{total}} left, under 20%). Low-stock items: {{count}}.",
+      "allOk": "Available stock currently covers estimated pending demand in the same city with no shortages.",
+      "estimateReminder": "All need and gap figures are planning estimates based on open pending requests."
+    }
+  },
+  "escalation": {
+    "badgeLabel": "Escalated",
+    "countdown": "Escalates in {{time}}",
+    "waitedMin": "{{min}}m waiting",
+    "waitedHours": "{{hours}}h waiting",
+    "waitedHourMin": "{{hours}}h {{min}}m waiting",
+    "bannerText_one": "{{count}} critical request escalated (pending over 15 minutes)",
+    "bannerText_other": "{{count}} critical requests escalated (pending over 15 minutes)",
+    "viewList": "View requests",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "enableSound": "Click to enable alert sound",
+    "filterActiveBanner": "Showing escalated requests only ({{count}})",
+    "clearFilter": "Show all requests",
+    "sortNoteEscalated": "Escalated requests only, longest waiting first."
   },
   "common": {
     "notFoundTitle": "Page not found",

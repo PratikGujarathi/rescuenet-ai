@@ -20,6 +20,9 @@ import { formatResourceLocation, type ReliefResource } from '../../lib/resourceS
 import { getCategoryIcon, getResourceTypeIcon } from '../../lib/domainIcons';
 import type { EmergencyRequest } from '../../lib/requestService';
 import type { CategoryChartDatum, DailyChartDatum, PriorityChartDatum } from './OverviewCharts';
+import { ResourceShortagePanel } from './ResourceShortagePanel';
+import { EscalationBadge } from './EscalationBadge';
+import type { EscalationState } from '../../lib/escalation';
 
 const LazyOverviewCharts = lazy(() => import('./OverviewCharts'));
 
@@ -27,6 +30,7 @@ export interface EnrichedRequestEntry {
   req: EmergencyRequest;
   effectivePriority: TriagePriority | null;
   liveScore: number;
+  escalation?: EscalationState | null;
 }
 
 interface OverviewTabProps {
@@ -196,6 +200,14 @@ export function OverviewTab({
     return entries
       .filter(({ req }) => req.status === 'pending' || req.status === 'assigned')
       .sort((a, b) => {
+        const aEscalated = Boolean(a.escalation?.isEscalated);
+        const bEscalated = Boolean(b.escalation?.isEscalated);
+        if (aEscalated !== bEscalated) {
+          return aEscalated ? -1 : 1;
+        }
+        if (aEscalated && bEscalated) {
+          return (b.escalation?.elapsedMs ?? 0) - (a.escalation?.elapsedMs ?? 0);
+        }
         if (b.liveScore !== a.liveScore) {
           return b.liveScore - a.liveScore;
         }
@@ -303,6 +315,13 @@ export function OverviewTab({
         </div>
       </div>
 
+      {/* Resource shortage alert panel (Estimate) */}
+      <ResourceShortagePanel
+        entries={entries}
+        resources={resources}
+        resourcesLoading={resourcesLoading}
+      />
+
       {/* Lazy-loaded analytics charts */}
       <Suspense
         fallback={
@@ -334,18 +353,19 @@ export function OverviewTab({
             </div>
           ) : (
             <ul className="divide-y divide-slate-100">
-              {topUrgent.map(({ req, effectivePriority, liveScore }) => (
-                <li key={req.id}>
+              {topUrgent.map(({ req, effectivePriority, liveScore, escalation }) => (
+                <li key={req.id} className={escalation?.isEscalated ? 'bg-red-50/35' : ''}>
                   <button
                     type="button"
                     onClick={() => onOpenRequest(req)}
-                    className="w-full text-left px-5 py-3.5 hover:bg-slate-50 transition-colors flex flex-wrap items-center justify-between gap-3"
+                    className="w-full text-left px-5 py-3.5 hover:bg-slate-50/80 transition-colors flex flex-wrap items-center justify-between gap-3"
                   >
                     <div className="min-w-0 space-y-1 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-bold text-navy-900 tabular-nums">
                           {req.shortId}
                         </span>
+                        {escalation && <EscalationBadge state={escalation} compact />}
                         {req.category && (() => {
                           const CatIcon = getCategoryIcon(req.category);
                           return (
