@@ -3,16 +3,17 @@ import fs from 'fs';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import healthHandler from './api/health.js';
-import analyzeHandler from './api/analyze.js';
-import matchReasonHandler from './api/match-reason.js';
-import alertsHandler from './api/alerts.js';
-import alertsExplainHandler from './api/alerts-explain.js';
-import routeHandler from './api/route.js';
-import shortageAdviceHandler from './api/shortage-advice.js';
-import forecastBriefingHandler from './api/forecast-briefing.js';
-import impactSummaryHandler from './api/impact-summary.js';
-import type { ApiRequest, ApiResponse } from './api/_types.js';
+import healthHandler from './api/health.ts';
+import analyzeHandler from './api/analyze.ts';
+import matchReasonHandler from './api/match-reason.ts';
+import alertsHandler from './api/alerts.ts';
+import alertsExplainHandler from './api/alerts-explain.ts';
+import routeHandler from './api/route.ts';
+import shortageAdviceHandler from './api/shortage-advice.ts';
+import forecastBriefingHandler from './api/forecast-briefing.ts';
+import impactSummaryHandler from './api/impact-summary.ts';
+import simulateHandler from './api/simulate.ts';
+import type { ApiRequest, ApiResponse } from './api/_types.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -126,6 +127,17 @@ app.all('/api/impact-summary', async (req, res) => {
     await impactSummaryHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
   } catch (error) {
     console.error('Unhandled /api/impact-summary error:', error instanceof Error ? error.message : String(error));
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
+    }
+  }
+});
+
+app.all('/api/simulate', async (req, res) => {
+  try {
+    await simulateHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
+  } catch (error) {
+    console.error('Unhandled /api/simulate error:', error instanceof Error ? error.message : String(error));
     if (!res.headersSent) {
       res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
     }

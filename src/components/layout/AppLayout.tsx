@@ -6,6 +6,7 @@ import {
   Building2,
   ChevronDown,
   ClipboardList,
+  FlaskConical,
   Home,
   LayoutDashboard,
   LogIn,
@@ -64,6 +65,7 @@ export function AppLayout() {
       items.push({ to: '/coordinator', labelKey: 'nav.coordinator', icon: LayoutDashboard });
     }
     if (isAdmin) {
+      items.push({ to: '/simulator', labelKey: 'nav.simulator', icon: FlaskConical });
       items.push({ to: '/admin', labelKey: 'nav.admin', icon: Settings });
     }
     return items;
@@ -82,6 +84,7 @@ export function AppLayout() {
       items.push({ to: '/coordinator', labelKey: 'nav.coordinator', icon: LayoutDashboard });
     }
     if (isAdmin) {
+      items.push({ to: '/simulator', labelKey: 'nav.simulator', icon: FlaskConical });
       items.push({ to: '/admin', labelKey: 'nav.admin', icon: Settings });
     }
     return items;

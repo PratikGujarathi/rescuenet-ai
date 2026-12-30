@@ -12,6 +12,7 @@ import { LiveMapPage } from './pages/LiveMapPage';
 import { ApplyCoordinatorPage } from './pages/ApplyCoordinatorPage';
 import { CoordinatorPage } from './pages/CoordinatorPage';
 import { AdminPage } from './pages/AdminPage';
+import { SimulatorPage } from './pages/SimulatorPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export default function App() {
@@ -93,6 +94,16 @@ export default function App() {
               <RequireAuth>
                 <RequireRole allowed={['admin']}>
                   <AdminPage />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="simulator"
+            element={
+              <RequireAuth>
+                <RequireRole allowed={['admin']}>
+                  <SimulatorPage />
                 </RequireRole>
               </RequireAuth>
             }
