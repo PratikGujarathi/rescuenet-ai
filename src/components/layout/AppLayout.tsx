@@ -8,6 +8,7 @@ import {
   ClipboardList,
   FlaskConical,
   Home,
+  Layers,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -63,6 +64,7 @@ export function AppLayout() {
     }
     if (isCoordinator) {
       items.push({ to: '/coordinator', labelKey: 'nav.coordinator', icon: LayoutDashboard });
+      items.push({ to: '/twin', labelKey: 'nav.digitalTwin', icon: Layers });
     }
     if (isAdmin) {
       items.push({ to: '/simulator', labelKey: 'nav.simulator', icon: FlaskConical });
@@ -82,6 +84,7 @@ export function AppLayout() {
     }
     if (isCoordinator) {
       items.push({ to: '/coordinator', labelKey: 'nav.coordinator', icon: LayoutDashboard });
+      items.push({ to: '/twin', labelKey: 'nav.digitalTwin', icon: Layers });
     }
     if (isAdmin) {
       items.push({ to: '/simulator', labelKey: 'nav.simulator', icon: FlaskConical });

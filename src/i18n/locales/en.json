@@ -20,6 +20,7 @@
     "coordinatorShort": "Coordinator",
     "admin": "Admin",
     "simulator": "Simulator",
+    "digitalTwin": "Digital Twin",
     "more": "More",
     "close": "Close",
     "login": "Login",
@@ -1281,6 +1282,104 @@
       "actionShelter": "Identify temporary overflow shelters for {{unplaced}} people ({{overcrowded}} existing shelters reach 95%+ occupancy).",
       "actionBlockedRoutes": "Prepare alternate detours for {{count}} transfers passing within 1.5 km of blocked-road pins.",
       "actionSimulationNote": "Review results with local teams and remember this exercise is a simulation, not a prediction."
+    }
+  },
+  "twin": {
+    "simulationBanner": "SIMULATION - based on OpenStreetMap data and assumptions, not a flood model or prediction",
+    "title": "Disaster Digital Twin",
+    "subtitle": "Explore OpenStreetMap infrastructure and test read-only hazard & road-closure dependencies.",
+    "stateLabel": "State",
+    "cityLabel": "City",
+    "selectCity": "Select city",
+    "selectedCityFallback": "the selected city",
+    "mapRadiusLabel": "Map area radius: {{km}} km (max 1.5 km)",
+    "loadOsmButton": "Load map data",
+    "cachedBadge": "Loaded from 24h cache",
+    "truncatedNote": "Result size was capped for speed. Try a smaller radius for complete detail.",
+    "hazardType": "Hazard type",
+    "severity": "Severity",
+    "hazardRadius": "Hazard radius {{m}} m",
+    "clearHazard": "Clear hazard",
+    "noHazard": "No hazard placed",
+    "statusLabel": "Status",
+    "modes": {
+      "pick_area": "Pick area",
+      "place_hazard": "Place hazard",
+      "close_road": "Close road / bridge"
+    },
+    "clickModes": {
+      "pick_area": "Click map to set center area (up to 1.5 km radius)",
+      "place_hazard": "Click map to place or move the hazard circle",
+      "close_road": "Click any road or bridge on the map to mark it closed"
+    },
+    "map": {
+      "closeLine": "Mark closed",
+      "reopenLine": "Reopen road/bridge"
+    },
+    "status": {
+      "operating": "Operating",
+      "access_reduced": "Access reduced",
+      "at_risk": "At risk",
+      "closed": "Closed (simulated)"
+    },
+    "layersTitle": "Map layers",
+    "layers": {
+      "buildings": "Buildings",
+      "roads": "Major roads",
+      "bridges": "Bridges",
+      "hospitals": "Hospitals",
+      "clinics": "Clinics",
+      "schools": "Schools",
+      "police": "Police",
+      "fireStations": "Fire stations",
+      "substations": "Substations",
+      "waterWorks": "Water works",
+      "appShelters": "App shelters",
+      "appRequests": "Open requests",
+      "appBlockedRoads": "Blocked roads"
+    },
+    "closedLinesLabel": "{{count}} closed roads/bridges",
+    "clearClosed": "Clear all",
+    "dependencyTitle": "Dependency analysis",
+    "analyzeButton": "Analyse with AI",
+    "aiLoading": "Analysing...",
+    "aiTitle": "AI Dependency Analysis",
+    "sourceGemini": "Gemini analysis",
+    "sourceTemplate": "Template fallback",
+    "metrics": {
+      "hospitalsAtRisk": "Hospitals at risk",
+      "sheltersAtRisk": "Shelters at risk",
+      "accessReduced": "Access reduced",
+      "powerWaterRisk": "Power / water risk"
+    },
+    "nearestHospital": "Nearest working hospital",
+    "nearestShelter": "Nearest working shelter",
+    "noneLoaded": "None available in loaded area",
+    "rulesTitle": "Dependency rules (open assumptions)",
+    "rules": {
+      "hazardRule": "Hospital or shelter inside the hazard circle is marked At risk.",
+      "accessRule": "Closed road or bridge within {{m}} m of a hospital or shelter marks it Access reduced.",
+      "powerRule": "Power substation inside the hazard: facilities within {{m}} m may lose power (assumption).",
+      "waterRule": "Water works inside the hazard: area within {{m}} m may lose water (assumption).",
+      "nearestRule": "Nearest working hospital and shelter are computed by straight-line distance, excluding at-risk sites."
+    },
+    "compareTitle": "Compare saved scenarios (browser only)",
+    "scenarioNamePlaceholder": "Scenario name (optional)",
+    "saveScenario": "Save scenario",
+    "deleteScenario": "Delete scenario",
+    "noSavedScenarios": "Place a hazard and click Save scenario to compare two scenarios side by side.",
+    "selectScenarioSlot": "Select scenario {{slot}}",
+    "errors": {
+      "rateLimited": "OpenStreetMap Overpass API rate limit reached. Please wait a minute and try again.",
+      "timeout": "OpenStreetMap request timed out. Try a smaller radius.",
+      "generic": "Unable to load OpenStreetMap data right now."
+    },
+    "template": {
+      "explanation": "SIMULATION - based on OpenStreetMap data and assumptions, not a flood model or prediction. In {{city}} ({{hazard}}), {{hospitals}} hospitals and {{shelters}} shelters are at risk, {{accessReduced}} facilities have reduced access, {{powerRisk}} may lose power, and {{waterRisk}} may lose water.",
+      "actionHospital": "Route urgent medical cases toward {{name}} ({{km}} km away, currently operating).",
+      "actionShelter": "Direct displaced residents toward {{name}} ({{km}} km away, currently operating).",
+      "actionUtilities": "Check backup power and water tankers: {{power}} substations and {{water}} water works are inside the hazard zone.",
+      "actionVerify": "Field-verify road closures and facility utilities before committing deployments."
     }
   },
   "common": {

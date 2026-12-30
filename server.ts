@@ -13,6 +13,8 @@ import shortageAdviceHandler from './api/shortage-advice.ts';
 import forecastBriefingHandler from './api/forecast-briefing.ts';
 import impactSummaryHandler from './api/impact-summary.ts';
 import simulateHandler from './api/simulate.ts';
+import twinMapHandler from './api/twin-map.ts';
+import twinAnalyzeHandler from './api/twin-analyze.ts';
 import type { ApiRequest, ApiResponse } from './api/_types.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -138,6 +140,28 @@ app.all('/api/simulate', async (req, res) => {
     await simulateHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
   } catch (error) {
     console.error('Unhandled /api/simulate error:', error instanceof Error ? error.message : String(error));
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
+    }
+  }
+});
+
+app.all('/api/twin-map', async (req, res) => {
+  try {
+    await twinMapHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
+  } catch (error) {
+    console.error('Unhandled /api/twin-map error:', error instanceof Error ? error.message : String(error));
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
+    }
+  }
+});
+
+app.all('/api/twin-analyze', async (req, res) => {
+  try {
+    await twinAnalyzeHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
+  } catch (error) {
+    console.error('Unhandled /api/twin-analyze error:', error instanceof Error ? error.message : String(error));
     if (!res.headersSent) {
       res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
     }

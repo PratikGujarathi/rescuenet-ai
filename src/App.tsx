@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
 import { RequireAuth, RequireRole } from './components/auth/RouteGuards';
@@ -14,6 +15,10 @@ import { CoordinatorPage } from './pages/CoordinatorPage';
 import { AdminPage } from './pages/AdminPage';
 import { SimulatorPage } from './pages/SimulatorPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+
+const DigitalTwinPage = lazy(() =>
+  import('./pages/DigitalTwinPage').then((m) => ({ default: m.DigitalTwinPage }))
+);
 
 export default function App() {
   return (
@@ -104,6 +109,24 @@ export default function App() {
               <RequireAuth>
                 <RequireRole allowed={['admin']}>
                   <SimulatorPage />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="twin"
+            element={
+              <RequireAuth>
+                <RequireRole allowed={['coordinator', 'admin']} showApplyCta>
+                  <Suspense
+                    fallback={
+                      <div className="p-12 text-center text-sm text-slate-600">
+                        Loading Digital Twin...
+                      </div>
+                    }
+                  >
+                    <DigitalTwinPage />
+                  </Suspense>
                 </RequireRole>
               </RequireAuth>
             }
