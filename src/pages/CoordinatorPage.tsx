@@ -15,6 +15,7 @@ import {
   PhoneCall,
   RefreshCw,
   ShieldAlert,
+  TrendingUp,
   Users,
   X,
 } from 'lucide-react';
@@ -30,6 +31,7 @@ import { OverviewTab } from '../components/coordinator/OverviewTab';
 import { SheltersTab } from '../components/coordinator/SheltersTab';
 import { RoadReportsTab } from '../components/coordinator/RoadReportsTab';
 import { MissingPersonsTab } from '../components/coordinator/MissingPersonsTab';
+import { ForecastTab } from '../components/coordinator/ForecastTab';
 import { ResourceMatchingSection } from '../components/coordinator/ResourceMatchingSection';
 import { EscalationBadge } from '../components/coordinator/EscalationBadge';
 import { useAuth } from '../contexts/AuthContext';
@@ -88,6 +90,7 @@ type MainTab =
   | 'overview'
   | 'requests'
   | 'incidents'
+  | 'forecast'
   | 'resources'
   | 'shelters'
   | 'roadReports'
@@ -333,6 +336,7 @@ export function CoordinatorPage() {
       'overview',
       'requests',
       'incidents',
+      'forecast',
       'resources',
       'shelters',
       'roadReports',
@@ -909,6 +913,18 @@ export function CoordinatorPage() {
         </button>
         <button
           type="button"
+          onClick={() => setMainTab('forecast')}
+          className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+            mainTab === 'forecast'
+              ? 'bg-white text-navy-900 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <TrendingUp className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>{t('coordinatorTabs.forecast')}</span>
+        </button>
+        <button
+          type="button"
           onClick={() => setMainTab('resources')}
           className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
             mainTab === 'resources'
@@ -996,6 +1012,20 @@ export function CoordinatorPage() {
             setConfirmResolveId(null);
             setSelectedId(req.id);
           }}
+        />
+      )}
+
+      {mainTab === 'forecast' && profile && (
+        <ForecastTab
+          profile={profile}
+          requests={requests}
+          resources={resources}
+          shelters={shelters}
+          duplicateIds={duplicateIds}
+          loading={loading}
+          resourcesLoading={resourcesLoading}
+          sheltersLoading={sheltersLoading}
+          nowMs={nowMs}
         />
       )}
 
