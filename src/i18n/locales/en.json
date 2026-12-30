@@ -394,6 +394,7 @@
     "requests": "Requests",
     "incidents": "Incidents",
     "forecast": "Forecast",
+    "impact": "Impact",
     "resources": "Resources",
     "shelters": "Shelters",
     "roadReports": "Blocked roads",
@@ -1055,6 +1056,113 @@
       "stable": "Current available stock and free shelter places cover estimated 3h and 6h demand across active areas.",
       "monitor": "Continue monitoring areas with rising request rates and prepare backup supply from nearby cities.",
       "estimateNote": "All figures are planning estimates based on the last 6 hours of non-duplicate requests."
+    }
+  },
+  "impact": {
+    "title": "Disaster Impact Estimator",
+    "subtitle": "Separates verified facts, unverified citizen reports, and planning estimates per 2 km area.",
+    "loading": "Calculating impact estimates...",
+    "timeRange24h": "24 hours",
+    "timeRange7d": "7 days",
+    "cityFilter": "Filter by city",
+    "allCities": "All cities",
+    "scopeAllRegions": "All regions",
+    "scopeAssignedRegion": "Assigned region",
+    "aiSummaryButton": "AI summary",
+    "aiSummaryLoading": "Generating...",
+    "aiSummaryTitle": "Situation summary",
+    "sourceGemini": "Gemini summary",
+    "sourceTemplate": "Template fallback",
+    "printReport": "Print report",
+    "printHeaderTitle": "RescueNet AI — Disaster Impact Report",
+    "printMeta": "Generated: {{time}} | Scope: {{scope}} | Time range: {{range}}",
+    "separateNotice": "Verified facts, unverified reports, and estimates are kept strictly separate and never combined into one total.",
+    "excludedDuplicates": "{{count}} possible duplicate requests skipped",
+    "alertsUnavailable": "Official alerts feed temporarily unavailable",
+    "notOfficialNote": "Estimates are calculated from recent app data for coordination planning and are not official statistics.",
+    "sections": {
+      "verified": "Verified",
+      "verifiedHint": "Coordinator-confirmed records and active official alerts",
+      "reported": "Reported, not verified",
+      "reportedHint": "Open citizen requests and unverified reports",
+      "estimated": "Estimated",
+      "estimatedHint": "Assumptions derived from reported figures"
+    },
+    "verified": {
+      "blockedRoads": "Blocked roads",
+      "shelterOccupancy": "Shelter occupancy",
+      "shelterFreeSub": "{{free}} free of {{capacity}} places",
+      "resolvedRequests": "Resolved requests",
+      "assignedResources": "Assigned resource units",
+      "activeOfficialAlerts": "Active official alerts"
+    },
+    "reported": {
+      "peopleOpen": "People in open requests",
+      "openRequestsSub": "Across {{count}} open requests",
+      "unverifiedRoads": "Unverified road reports",
+      "collapseOrFire": "Building collapse / fire",
+      "serviceDisruptionsTotal": "Reports citing disruptions",
+      "disruptionBreakdown": "Service disruptions detected (English, Hindi & Gujarati keywords)"
+    },
+    "disruptions": {
+      "electricity": "Electricity",
+      "drinking_water": "Drinking water",
+      "mobile_network": "Mobile network",
+      "hospital": "Hospital",
+      "transport": "Transport"
+    },
+    "estimated": {
+      "households": "Estimated affected households",
+      "householdsAssumption": "Assumption: {{people}} reported people ÷ {{size}} people per household",
+      "shortAssumption": "Assumption: ÷ {{size}} people/household",
+      "shelterNeedVsAvailable": "Shelter places needed vs available",
+      "needed": "Needed",
+      "available": "Free available",
+      "gap": "Shortfall"
+    },
+    "levels": {
+      "severe": "Severe",
+      "high": "High",
+      "moderate": "Moderate",
+      "low": "Low"
+    },
+    "mapTitle": "Affected areas map (by impact score)",
+    "areasTitle": "Affected areas",
+    "areasSortNote": "Sorted by impact score (highest first)",
+    "emptyAreas": "No requests or active road reports found for this scope and time range.",
+    "area": {
+      "verifiedRoads": "Verified blocked roads",
+      "resolved": "Resolved requests",
+      "reportedPeople": "People reported",
+      "criticalOpen": "Critical open",
+      "unverifiedRoads": "Unverified roads",
+      "collapseFire": "Collapse / fire",
+      "households": "Est. households",
+      "disruptionsLabel": "Service disruptions"
+    },
+    "howTitle": "How is this calculated?",
+    "howFormula": "Reports and active road blocks within 2 km are grouped by landmark into an area. Cancelled and possible duplicate requests are excluded. Each area receives a 0–100 impact score using these five components:",
+    "formulaDetail": {
+      "people": "Up to 30 pts (reported open people ÷ 50 × 30)",
+      "critical": "Up to 25 pts (9 pts per open Critical request)",
+      "collapseOrFire": "Up to 20 pts (10 pts per building collapse or fire report)",
+      "blockedRoads": "Up to 15 pts (8 pts verified, 4 pts unverified road)",
+      "disruptions": "Up to 10 pts (2 pts per distinct service disruption type)"
+    },
+    "levelThresholds": "Levels: Severe 75–100, High 50–74, Moderate 25–49, Low 0–24.",
+    "breakdown": {
+      "area": "Area",
+      "people": "People",
+      "critical": "Critical",
+      "collapseOrFire": "Collapse / fire",
+      "blockedRoads": "Blocked roads",
+      "disruptions": "Disruptions",
+      "total": "Total"
+    },
+    "template": {
+      "verified": "{{roads}} verified blocked roads, {{occupied}} people in active shelters ({{free}} free places), {{resolved}} resolved requests, {{assigned}} assigned resource units, and {{alerts}} active official alerts.",
+      "reported": "{{people}} people reported across {{requests}} open citizen requests, {{unverifiedRoads}} unverified road reports, {{collapseFire}} collapse or fire reports, and {{disruptions}} reports mentioning service disruptions.",
+      "estimated": "About {{households}} households affected (assumption: {{assumption}} people per household). Shelter places needed: {{needed}}, free available: {{available}}, estimated shortfall: {{gap}}. These estimates are not official statistics."
     }
   },
   "common": {

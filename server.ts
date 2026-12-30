@@ -11,6 +11,7 @@ import alertsExplainHandler from './api/alerts-explain.js';
 import routeHandler from './api/route.js';
 import shortageAdviceHandler from './api/shortage-advice.js';
 import forecastBriefingHandler from './api/forecast-briefing.js';
+import impactSummaryHandler from './api/impact-summary.js';
 import type { ApiRequest, ApiResponse } from './api/_types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -114,6 +115,17 @@ app.all('/api/forecast-briefing', async (req, res) => {
     await forecastBriefingHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
   } catch (error) {
     console.error('Unhandled /api/forecast-briefing error:', error instanceof Error ? error.message : String(error));
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
+    }
+  }
+});
+
+app.all('/api/impact-summary', async (req, res) => {
+  try {
+    await impactSummaryHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
+  } catch (error) {
+    console.error('Unhandled /api/impact-summary error:', error instanceof Error ? error.message : String(error));
     if (!res.headersSent) {
       res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
     }
