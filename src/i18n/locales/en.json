@@ -75,7 +75,7 @@
     "primaryCta": "Request Help",
     "secondaryCta": "View Shelters & Routes",
     "overviewTitle": "Platform overview",
-    "overviewBody": "Designed for rapid coordination during floods, cyclones, landslides, and other emergencies across India. This initial release provides the core navigation, multilingual interface, and India location foundation.",
+    "overviewBody": "Designed for rapid coordination during floods, cyclones, landslides, and other emergencies across India. Submit help requests, track alerts and shelters, report missing persons, and coordinate live response with demand forecasting, impact estimation, simulation, and Mission Control.",
     "featuresTitle": "Coordination modules",
     "featuresSubtitle": "Access citizen reporting, shelter discovery, situational mapping, and response management screens.",
     "openScreen": "Open",
@@ -1528,6 +1528,41 @@
       "roadNotFound": "Road report {{ref}} was not found in your scope.",
       "missingCase": "Please specify a missing person reference (e.g. M1).",
       "missingCaseNotFound": "Missing person case {{ref}} was not found in your scope."
+    }
+  },
+  "assistant": {
+    "title": "RescueNet Assistant",
+    "subtitle": "Safety steps & app help",
+    "openButton": "Open RescueNet Assistant",
+    "closeButton": "Close RescueNet Assistant",
+    "welcomeTitle": "How can I help you?",
+    "welcomeBody": "Ask in English, Hindi, Gujarati, or Hinglish about using this app, flood/fire/earthquake safety, your request status, alerts, or shelters. Chats are not saved.",
+    "quickTopicsTitle": "Quick questions",
+    "quickTopics": {
+      "requestHelp": "How do I request help?",
+      "myStatus": "What is my request status?",
+      "shelters": "Show nearby shelters",
+      "alerts": "Any active alerts?",
+      "floodSafety": "Flood safety steps",
+      "roadReport": "How to report a blocked road?"
+    },
+    "inputPlaceholder": "Ask in English, Hindi, Gujarati or Hinglish...",
+    "sendButton": "Send message",
+    "thinking": "Thinking...",
+    "offlineBanner": "Assistant is temporarily unavailable. Emergency numbers & quick links:",
+    "privacyFooter": "Chats are not saved. Name, phone and exact GPS are never sent to AI.",
+    "safety": {
+      "call112Now": "Call 112 now",
+      "call112": "Call 112",
+      "call108": "Call 108",
+      "supportTitle": "You are not alone — help is available",
+      "reachSomeone": "Please reach out to a family member, friend, or someone near you right now.",
+      "teleManas": "Tele-MANAS 14416"
+    },
+    "fallback": {
+      "emergency": "Call 112 now for immediate help, or 108 for an ambulance. Move to a safe spot if possible and submit a Request Help form.",
+      "selfHarm": "I am really glad you reached out. Please talk to someone close to you right now, and call Tele-MANAS at 14416 or emergency services at 112 for free, caring support.",
+      "general": "I could not reach the assistant right now. Use the buttons below for Request Help, My Requests, or Shelters, and call 112 in any emergency."
     }
   },
   "common": {

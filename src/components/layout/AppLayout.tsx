@@ -27,6 +27,7 @@ import { EmergencyBanner } from '../EmergencyBanner';
 import { LanguageSwitcher } from '../LanguageSwitcher';
 import { UserAvatar } from '../UserAvatar';
 import { EscalationBanner } from '../coordinator/EscalationBanner';
+import { CitizenChatWidget } from '../chat/CitizenChatWidget';
 import { useAuth } from '../../contexts/AuthContext';
 
 const DESKTOP_PRIMARY_LINKS = [
@@ -454,6 +455,7 @@ export function AppLayout() {
           </div>
         </div>
       )}
+      <CitizenChatWidget />
     </div>
   );
 }
