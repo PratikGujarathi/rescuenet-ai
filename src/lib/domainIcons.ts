@@ -18,6 +18,7 @@ import {
   Truck,
   Users,
   Utensils,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 import type { RequestCategory } from './scoring';
@@ -45,6 +46,7 @@ export const RESOURCE_TYPE_ICONS: Record<ResourceType, LucideIcon> = {
   heavy_machinery: Truck,
   volunteer_team: Users,
   police: Shield,
+  generator: Zap,
   food_packets: Utensils,
   drinking_water: Droplets,
   shelter_kit: Home,
@@ -61,6 +63,7 @@ export const RESOURCE_TYPE_HEX: Record<ResourceType, string> = {
   heavy_machinery: '#B45309',
   volunteer_team: '#1D4ED8',
   police: '#1E3A8A',
+  generator: '#CA8A04',
   food_packets: '#15803D',
   drinking_water: '#0284C7',
   shelter_kit: '#4338CA',

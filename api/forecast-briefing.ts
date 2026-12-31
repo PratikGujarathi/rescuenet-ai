@@ -12,6 +12,7 @@ const ALLOWED_DEMAND_TYPES = [
   'heavy_machinery',
   'volunteer_team',
   'police',
+  'generator',
   'food_packets',
   'drinking_water',
   'shelter_kit',

@@ -202,6 +202,7 @@ export function SimulatorPage() {
           rescue_boat: 8,
           ambulance: 10,
           search_rescue_team: 8,
+          generator: 6,
         },
       },
     ]);
@@ -835,7 +836,7 @@ export function SimulatorPage() {
                     </button>
                   </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {SIM_RESOURCE_TYPES.map((rt: SimResourceType) => (
                     <label key={rt} className="space-y-0.5 text-[11px] text-slate-700">
                       <span className="block truncate">{t(`resources.types.${rt}`)}</span>

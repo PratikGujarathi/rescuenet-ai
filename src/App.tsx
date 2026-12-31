@@ -19,6 +19,9 @@ import { NotFoundPage } from './pages/NotFoundPage';
 const DigitalTwinPage = lazy(() =>
   import('./pages/DigitalTwinPage').then((m) => ({ default: m.DigitalTwinPage }))
 );
+const MissionControlPage = lazy(() =>
+  import('./pages/MissionControlPage').then((m) => ({ default: m.MissionControlPage }))
+);
 
 export default function App() {
   return (
@@ -126,6 +129,24 @@ export default function App() {
                     }
                   >
                     <DigitalTwinPage />
+                  </Suspense>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="mission-control"
+            element={
+              <RequireAuth>
+                <RequireRole allowed={['coordinator', 'admin']} showApplyCta>
+                  <Suspense
+                    fallback={
+                      <div className="p-12 text-center text-sm text-slate-600">
+                        Loading Mission Control...
+                      </div>
+                    }
+                  >
+                    <MissionControlPage />
                   </Suspense>
                 </RequireRole>
               </RequireAuth>

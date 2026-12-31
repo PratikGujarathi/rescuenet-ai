@@ -15,6 +15,7 @@ import impactSummaryHandler from './api/impact-summary.ts';
 import simulateHandler from './api/simulate.ts';
 import twinMapHandler from './api/twin-map.ts';
 import twinAnalyzeHandler from './api/twin-analyze.ts';
+import copilotHandler from './api/copilot.ts';
 import type { ApiRequest, ApiResponse } from './api/_types.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -162,6 +163,17 @@ app.all('/api/twin-analyze', async (req, res) => {
     await twinAnalyzeHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
   } catch (error) {
     console.error('Unhandled /api/twin-analyze error:', error instanceof Error ? error.message : String(error));
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
+    }
+  }
+});
+
+app.all('/api/copilot', async (req, res) => {
+  try {
+    await copilotHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
+  } catch (error) {
+    console.error('Unhandled /api/copilot error:', error instanceof Error ? error.message : String(error));
     if (!res.headersSent) {
       res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
     }

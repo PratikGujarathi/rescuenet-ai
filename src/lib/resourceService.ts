@@ -36,6 +36,7 @@ export const RESOURCE_TYPES = [
   'heavy_machinery',
   'volunteer_team',
   'police',
+  'generator',
   'food_packets',
   'drinking_water',
   'shelter_kit',
@@ -56,6 +57,7 @@ export const RETURNABLE_RESOURCE_TYPES: ReadonlySet<ResourceType> = new Set<Reso
   'heavy_machinery',
   'volunteer_team',
   'police',
+  'generator',
 ]);
 
 export function isReturnableResourceType(type: ResourceType): boolean {
@@ -68,7 +70,7 @@ export function isReturnableResourceType(type: ResourceType): boolean {
  */
 export const CATEGORY_SUGGESTED_RESOURCE_TYPES: Record<RequestCategory, readonly ResourceType[]> = {
   rescue: ['rescue_boat', 'search_rescue_team', 'volunteer_team'],
-  building_collapse: ['search_rescue_team', 'ambulance', 'heavy_machinery', 'police'],
+  building_collapse: ['search_rescue_team', 'ambulance', 'heavy_machinery', 'generator', 'police'],
   fire: ['fire_brigade', 'ambulance', 'police'],
   medical: ['ambulance', 'medical_team', 'medicine_kit'],
   food: ['food_packets', 'volunteer_team'],

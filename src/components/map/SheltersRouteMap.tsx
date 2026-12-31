@@ -2,7 +2,13 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { formatShelterLocation, getAvailablePlaces, isShelterFull, type ReliefShelter } from '../../lib/shelterService';
+import {
+  formatShelterLocation,
+  getAvailablePlaces,
+  getShelterWaterStatus,
+  isShelterFull,
+  type ReliefShelter,
+} from '../../lib/shelterService';
 import type { RoadReport } from '../../lib/roadReportService';
 import type { RouteCoord } from '../../lib/routeService';
 
@@ -177,6 +183,21 @@ export function SheltersRouteMap({
       const isSelected = shelter.id === selectedShelterId;
       const available = getAvailablePlaces(shelter);
       const full = isShelterFull(shelter);
+      const waterStatus = getShelterWaterStatus(shelter);
+      const waterLineColor =
+        waterStatus === 'low' ? '#B45309' : waterStatus === 'ok' ? '#0369A1' : '#64748B';
+      const waterLineText =
+        waterStatus === 'no_data'
+          ? `${t('shelters.waterLabelShort')}: ${t('shelters.waterNoData')}`
+          : waterStatus === 'low'
+            ? `${t('shelters.lowWaterBadge')} (${t('shelters.waterSummary', {
+                available: shelter.waterAvailable!.toLocaleString(),
+                needed: shelter.waterNeededPerDay!.toLocaleString(),
+              })})`
+            : `${t('shelters.waterLabelShort')}: ${t('shelters.waterSummary', {
+                available: shelter.waterAvailable!.toLocaleString(),
+                needed: shelter.waterNeededPerDay!.toLocaleString(),
+              })}`;
       const marker = L.marker([shelter.lat, shelter.lng], {
         icon: createShelterIcon(shelter, isSelected),
         zIndexOffset: isSelected ? 300 : 100,
@@ -194,6 +215,9 @@ export function SheltersRouteMap({
                 ? escapeHtml(t('shelters.fullBadge'))
                 : escapeHtml(t('shelters.availableCount', { available, capacity: shelter.capacity }))
             }
+          </div>
+          <div style="font-size:11px;margin-top:3px;font-weight:${waterStatus === 'low' ? '700' : '500'};color:${waterLineColor};">
+            ${escapeHtml(waterLineText)}
           </div>
           <button
             type="button"

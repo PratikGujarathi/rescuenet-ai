@@ -323,7 +323,7 @@
         "name": { "type": "string", "minLength": 2, "maxLength": 120 },
         "type": {
           "type": "string",
-          "enum": ["rescue_boat", "search_rescue_team", "ambulance", "fire_brigade", "medical_team", "heavy_machinery", "volunteer_team", "police", "food_packets", "drinking_water", "shelter_kit", "medicine_kit", "blankets_clothes"]
+          "enum": ["rescue_boat", "search_rescue_team", "ambulance", "fire_brigade", "medical_team", "heavy_machinery", "volunteer_team", "police", "generator", "food_packets", "drinking_water", "shelter_kit", "medicine_kit", "blankets_clothes"]
         },
         "total": { "type": "integer", "minimum": 0, "maximum": 1000000 },
         "available": { "type": "integer", "minimum": 0, "maximum": 1000000 },
@@ -367,7 +367,7 @@
         "resourceName": { "type": "string", "minLength": 2, "maxLength": 120 },
         "resourceType": {
           "type": "string",
-          "enum": ["rescue_boat", "search_rescue_team", "ambulance", "fire_brigade", "medical_team", "heavy_machinery", "volunteer_team", "police", "food_packets", "drinking_water", "shelter_kit", "medicine_kit", "blankets_clothes"]
+          "enum": ["rescue_boat", "search_rescue_team", "ambulance", "fire_brigade", "medical_team", "heavy_machinery", "volunteer_team", "police", "generator", "food_packets", "drinking_water", "shelter_kit", "medicine_kit", "blankets_clothes"]
         },
         "quantity": { "type": "integer", "minimum": 1, "maximum": 1000000 },
         "status": {
@@ -447,6 +447,8 @@
         "lng": { "type": "number" },
         "capacity": { "type": "integer", "minimum": 1, "maximum": 100000 },
         "occupied": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "waterAvailable": { "type": "integer", "minimum": 0, "maximum": 10000000, "description": "Optional available water in litres." },
+        "waterNeededPerDay": { "type": "integer", "minimum": 0, "maximum": 10000000, "description": "Optional daily water need in litres." },
         "accessibility": { "type": "object" },
         "phone": { "type": "string", "pattern": "^\\+91[6-9][0-9]{9}$" },
         "active": { "type": "boolean" },

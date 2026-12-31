@@ -36,6 +36,7 @@ export const SIM_RESOURCE_TYPES = [
   'rescue_boat',
   'ambulance',
   'search_rescue_team',
+  'generator',
 ] as const;
 
 export type SimResourceType = (typeof SIM_RESOURCE_TYPES)[number];
@@ -184,6 +185,7 @@ export function emptyStockRecord(): Record<SimResourceType, number> {
     rescue_boat: 0,
     ambulance: 0,
     search_rescue_team: 0,
+    generator: 0,
   };
 }
 

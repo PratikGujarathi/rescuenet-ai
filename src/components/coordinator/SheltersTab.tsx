@@ -32,7 +32,9 @@ import {
   createShelter,
   formatShelterLocation,
   getAvailablePlaces,
+  getShelterWaterStatus,
   isShelterFull,
+  MAX_SHELTER_WATER_LITRES,
   setShelterActive,
   SHELTER_TYPES,
   updateShelter,
@@ -71,6 +73,8 @@ export function SheltersTab({ profile, userId, shelters, loading }: SheltersTabP
   const [type, setType] = useState<ShelterType>('relief_camp');
   const [capacityStr, setCapacityStr] = useState('50');
   const [occupiedStr, setOccupiedStr] = useState('0');
+  const [waterAvailableStr, setWaterAvailableStr] = useState('');
+  const [waterNeededStr, setWaterNeededStr] = useState('');
   const [phone, setPhone] = useState('');
   const [accessibility, setAccessibility] = useState<ShelterAccessibility>(DEFAULT_ACCESSIBILITY);
   const [location, setLocation] = useState<IndiaLocationValue>(EMPTY_INDIA_LOCATION);
@@ -127,6 +131,8 @@ export function SheltersTab({ profile, userId, shelters, loading }: SheltersTabP
     setType('relief_camp');
     setCapacityStr('50');
     setOccupiedStr('0');
+    setWaterAvailableStr('');
+    setWaterNeededStr('');
     setPhone('');
     setAccessibility(DEFAULT_ACCESSIBILITY);
     setArea('');
@@ -162,6 +168,16 @@ export function SheltersTab({ profile, userId, shelters, loading }: SheltersTabP
     setType(shelter.type);
     setCapacityStr(String(shelter.capacity));
     setOccupiedStr(String(shelter.occupied));
+    setWaterAvailableStr(
+      typeof shelter.waterAvailable === 'number' && Number.isFinite(shelter.waterAvailable)
+        ? String(shelter.waterAvailable)
+        : ''
+    );
+    setWaterNeededStr(
+      typeof shelter.waterNeededPerDay === 'number' && Number.isFinite(shelter.waterNeededPerDay)
+        ? String(shelter.waterNeededPerDay)
+        : ''
+    );
     setPhone(shelter.phone);
     setAccessibility({
       wheelchair: Boolean(shelter.accessibility?.wheelchair),
@@ -221,6 +237,10 @@ export function SheltersTab({ profile, userId, shelters, loading }: SheltersTabP
 
     const capacityNum = Number(capacityStr);
     const occupiedNum = Number(occupiedStr);
+    const trimmedWaterAvail = waterAvailableStr.trim();
+    const trimmedWaterNeed = waterNeededStr.trim();
+    const waterAvailableNum = trimmedWaterAvail === '' ? null : Number(trimmedWaterAvail);
+    const waterNeededNum = trimmedWaterNeed === '' ? null : Number(trimmedWaterNeed);
 
     const input: ShelterFormInput = {
       name,
@@ -233,6 +253,8 @@ export function SheltersTab({ profile, userId, shelters, loading }: SheltersTabP
       lng: pin?.lng ?? null,
       capacity: capacityNum,
       occupied: occupiedNum,
+      waterAvailable: waterAvailableNum,
+      waterNeededPerDay: waterNeededNum,
       accessibility,
       phone,
     };
@@ -342,6 +364,7 @@ export function SheltersTab({ profile, userId, shelters, loading }: SheltersTabP
           {filteredShelters.map((shelter) => {
             const available = getAvailablePlaces(shelter);
             const full = isShelterFull(shelter);
+            const waterStatus = getShelterWaterStatus(shelter);
             const isToggling = busyToggleId === shelter.id;
             const pct = shelter.capacity > 0 ? Math.min(100, Math.round((shelter.occupied / shelter.capacity) * 100)) : 0;
 
@@ -412,6 +435,34 @@ export function SheltersTab({ profile, userId, shelters, loading }: SheltersTabP
                       className={`h-full rounded-full ${full ? 'bg-red-600' : pct > 80 ? 'bg-amber-500' : 'bg-emerald-600'}`}
                       style={{ width: `${pct}%` }}
                     />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-50/80 border border-slate-200/80 rounded-lg px-3 py-2">
+                  <span className="inline-flex items-center gap-1.5 text-slate-700 font-medium">
+                    <Droplets className="w-3.5 h-3.5 text-sky-600 shrink-0" aria-hidden="true" />
+                    <span>{t('shelters.waterSupplyLabel')}</span>
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2 tabular-nums">
+                    {waterStatus === 'no_data' ? (
+                      <span className="px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                        {t('shelters.waterNoData')}
+                      </span>
+                    ) : (
+                      <>
+                        <span className="text-slate-700 font-medium">
+                          {t('shelters.waterSummary', {
+                            available: shelter.waterAvailable!.toLocaleString(),
+                            needed: shelter.waterNeededPerDay!.toLocaleString(),
+                          })}
+                        </span>
+                        {waterStatus === 'low' && (
+                          <span className="px-2 py-0.5 rounded text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300">
+                            {t('shelters.lowWaterBadge')}
+                          </span>
+                        )}
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -587,6 +638,40 @@ export function SheltersTab({ profile, userId, shelters, loading }: SheltersTabP
                     step={1}
                     value={occupiedStr}
                     onChange={(e) => setOccupiedStr(e.target.value)}
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-navy-800/30"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label className="block space-y-1.5 text-sm">
+                  <span className="font-medium text-slate-800">
+                    {t('shelters.waterAvailableLabel')}
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={MAX_SHELTER_WATER_LITRES}
+                    step={1}
+                    value={waterAvailableStr}
+                    onChange={(e) => setWaterAvailableStr(e.target.value)}
+                    placeholder={t('shelters.waterOptionalPlaceholder')}
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-navy-800/30"
+                  />
+                </label>
+
+                <label className="block space-y-1.5 text-sm">
+                  <span className="font-medium text-slate-800">
+                    {t('shelters.waterNeededPerDayLabel')}
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={MAX_SHELTER_WATER_LITRES}
+                    step={1}
+                    value={waterNeededStr}
+                    onChange={(e) => setWaterNeededStr(e.target.value)}
+                    placeholder={t('shelters.waterOptionalPlaceholder')}
                     className="w-full min-h-[42px] px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-navy-800/30"
                   />
                 </label>

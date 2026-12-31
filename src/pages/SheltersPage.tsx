@@ -33,6 +33,7 @@ import { EMPTY_INDIA_LOCATION, type IndiaLocationValue } from '../lib/indiaLocat
 import {
   formatShelterLocation,
   getAvailablePlaces,
+  getShelterWaterStatus,
   isShelterFull,
   SHELTER_TYPES,
   subscribeAllShelters,
@@ -398,6 +399,12 @@ export function SheltersPage() {
                 {isShelterFull(selectedShelter) && (
                   <span className="px-2 py-0.5 rounded text-xs font-bold bg-red-50 text-red-700 border border-red-200">
                     {t('shelters.fullBadge')}
+                  </span>
+                )}
+                {getShelterWaterStatus(selectedShelter) === 'low' && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300">
+                    <Droplets className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>{t('shelters.lowWaterBadge')}</span>
                   </span>
                 )}
               </div>
@@ -800,6 +807,36 @@ export function SheltersPage() {
                         <span>{t('shelters.accessibility.drinkingWater')}</span>
                       </span>
                     )}
+                    {(() => {
+                      const waterStatus = getShelterWaterStatus(shelter);
+                      if (waterStatus === 'low') {
+                        return (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-bold bg-amber-50 text-amber-800 border border-amber-300">
+                            <Droplets className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span>{t('shelters.lowWaterBadge')}</span>
+                          </span>
+                        );
+                      }
+                      if (waterStatus === 'no_data') {
+                        return (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-50 text-slate-500 border border-slate-200">
+                            <Droplets className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span>{t('shelters.waterLabelShort')}: {t('shelters.waterNoData')}</span>
+                          </span>
+                        );
+                      }
+                      return (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 tabular-nums">
+                          <Droplets className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          <span>
+                            {t('shelters.waterSummary', {
+                              available: shelter.waterAvailable!.toLocaleString(),
+                              needed: shelter.waterNeededPerDay!.toLocaleString(),
+                            })}
+                          </span>
+                        </span>
+                      );
+                    })()}
                   </div>
 
                   <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">

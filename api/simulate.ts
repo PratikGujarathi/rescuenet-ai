@@ -20,6 +20,7 @@ const ALLOWED_RESOURCES = [
   'rescue_boat',
   'ambulance',
   'search_rescue_team',
+  'generator',
 ] as const;
 
 const GEMINI_TIMEOUT_MS = 30000;

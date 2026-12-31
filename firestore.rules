@@ -557,7 +557,7 @@ service cloud.firestore {
 
     // Step 5 helpers (kept minimal to stay well within rule evaluation limits)
     function isValidResourceType(val) {
-      return val in ['rescue_boat', 'search_rescue_team', 'ambulance', 'fire_brigade', 'medical_team', 'heavy_machinery', 'volunteer_team', 'police', 'food_packets', 'drinking_water', 'shelter_kit', 'medicine_kit', 'blankets_clothes'];
+      return val in ['rescue_boat', 'search_rescue_team', 'ambulance', 'fire_brigade', 'medical_team', 'heavy_machinery', 'volunteer_team', 'police', 'generator', 'food_packets', 'drinking_water', 'shelter_kit', 'medicine_kit', 'blankets_clothes'];
     }
 
     function isValidResourceFields(data) {
@@ -829,6 +829,8 @@ service cloud.firestore {
           'lng',
           'capacity',
           'occupied',
+          'waterAvailable',
+          'waterNeededPerDay',
           'accessibility',
           'phone',
           'active',
@@ -846,6 +848,8 @@ service cloud.firestore {
         && isValidNumber(data.lng, -180, 180)
         && data.capacity is int && data.capacity >= 1 && data.capacity <= 100000
         && data.occupied is int && data.occupied >= 0 && data.occupied <= data.capacity
+        && (!('waterAvailable' in data) || (data.waterAvailable is int && data.waterAvailable >= 0 && data.waterAvailable <= 10000000))
+        && (!('waterNeededPerDay' in data) || (data.waterNeededPerDay is int && data.waterNeededPerDay >= 0 && data.waterNeededPerDay <= 10000000))
         && isValidShelterAccessibility(data.accessibility)
         && data.phone is string && data.phone.size() == 13 && data.phone.matches('^\\+91[6-9][0-9]{9}$')
         && data.active is bool

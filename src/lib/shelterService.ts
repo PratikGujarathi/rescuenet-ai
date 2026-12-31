@@ -1,6 +1,7 @@
 import {
   addDoc,
   collection,
+  deleteField,
   doc,
   limit,
   onSnapshot,
@@ -37,6 +38,8 @@ export interface ReliefShelter {
   lng: number;
   capacity: number;
   occupied: number;
+  waterAvailable?: number;
+  waterNeededPerDay?: number;
   accessibility: ShelterAccessibility;
   phone: string;
   active: boolean;
@@ -56,9 +59,15 @@ export interface ShelterFormInput {
   lng: number | null;
   capacity: number;
   occupied: number;
+  waterAvailable: number | null;
+  waterNeededPerDay: number | null;
   accessibility: ShelterAccessibility;
   phone: string;
 }
+
+export type ShelterWaterStatus = 'low' | 'ok' | 'no_data';
+
+export const MAX_SHELTER_WATER_LITRES = 10000000;
 
 const SHELTERS_COLLECTION = 'shelters';
 
@@ -93,6 +102,25 @@ export function isShelterFull(shelter: Pick<ReliefShelter, 'capacity' | 'occupie
   return shelter.occupied >= shelter.capacity;
 }
 
+export function getShelterWaterStatus(
+  shelter: Pick<ReliefShelter, 'waterAvailable' | 'waterNeededPerDay'>
+): ShelterWaterStatus {
+  const avail = shelter.waterAvailable;
+  const need = shelter.waterNeededPerDay;
+  if (
+    typeof avail !== 'number' ||
+    !Number.isFinite(avail) ||
+    typeof need !== 'number' ||
+    !Number.isFinite(need)
+  ) {
+    return 'no_data';
+  }
+  if (need > 0 && avail < need) {
+    return 'low';
+  }
+  return 'ok';
+}
+
 export function validateShelterInput(input: ShelterFormInput): string | null {
   const name = input.name.trim();
   if (name.length < 2 || name.length > 120) {
@@ -103,6 +131,22 @@ export function validateShelterInput(input: ShelterFormInput): string | null {
   }
   if (!Number.isInteger(input.occupied) || input.occupied < 0 || input.occupied > input.capacity) {
     return 'shelters.errors.occupiedRange';
+  }
+  if (
+    input.waterAvailable !== null &&
+    (!Number.isInteger(input.waterAvailable) ||
+      input.waterAvailable < 0 ||
+      input.waterAvailable > MAX_SHELTER_WATER_LITRES)
+  ) {
+    return 'shelters.errors.waterInvalid';
+  }
+  if (
+    input.waterNeededPerDay !== null &&
+    (!Number.isInteger(input.waterNeededPerDay) ||
+      input.waterNeededPerDay < 0 ||
+      input.waterNeededPerDay > MAX_SHELTER_WATER_LITRES)
+  ) {
+    return 'shelters.errors.waterInvalid';
   }
   if (!normalizeShelterPhone(input.phone)) {
     return 'shelters.errors.phone';
@@ -229,6 +273,12 @@ export async function createShelter(
   if (cleanStateCode.length >= 2) {
     payload.stateCode = cleanStateCode;
   }
+  if (input.waterAvailable !== null) {
+    payload.waterAvailable = Math.floor(input.waterAvailable);
+  }
+  if (input.waterNeededPerDay !== null) {
+    payload.waterNeededPerDay = Math.floor(input.waterNeededPerDay);
+  }
 
   try {
     const docRef = await addDoc(collection(db, SHELTERS_COLLECTION), payload);
@@ -259,6 +309,10 @@ export async function updateShelter(
     lng: Number(input.lng.toFixed(6)),
     capacity: Math.floor(input.capacity),
     occupied: Math.max(0, Math.min(Math.floor(input.capacity), Math.floor(input.occupied))),
+    waterAvailable:
+      input.waterAvailable === null ? deleteField() : Math.floor(input.waterAvailable),
+    waterNeededPerDay:
+      input.waterNeededPerDay === null ? deleteField() : Math.floor(input.waterNeededPerDay),
     accessibility: {
       wheelchair: Boolean(input.accessibility.wheelchair),
       medicalSupport: Boolean(input.accessibility.medicalSupport),

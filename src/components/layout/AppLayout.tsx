@@ -18,6 +18,7 @@ import {
   Settings,
   ShieldCheck,
   Siren,
+  Terminal,
   Users,
   X,
 } from 'lucide-react';
@@ -64,6 +65,7 @@ export function AppLayout() {
     }
     if (isCoordinator) {
       items.push({ to: '/coordinator', labelKey: 'nav.coordinator', icon: LayoutDashboard });
+      items.push({ to: '/mission-control', labelKey: 'nav.missionControl', icon: Terminal });
       items.push({ to: '/twin', labelKey: 'nav.digitalTwin', icon: Layers });
     }
     if (isAdmin) {
@@ -84,6 +86,7 @@ export function AppLayout() {
     }
     if (isCoordinator) {
       items.push({ to: '/coordinator', labelKey: 'nav.coordinator', icon: LayoutDashboard });
+      items.push({ to: '/mission-control', labelKey: 'nav.missionControl', icon: Terminal });
       items.push({ to: '/twin', labelKey: 'nav.digitalTwin', icon: Layers });
     }
     if (isAdmin) {
