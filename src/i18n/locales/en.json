@@ -27,11 +27,12 @@
     "login": "Login",
     "logout": "Logout",
     "applyCoordinator": "Become a Coordinator",
-    "loginSoon": "Sign-in will be enabled in a later update.",
+    "loginSoon": "Sign in to access this feature.",
     "language": "Language",
     "primaryNavigation": "Primary navigation",
     "mobileNavigation": "Mobile navigation",
-    "morePages": "More pages"
+    "morePages": "More pages",
+    "skipToContent": "Skip to main content"
   },
   "priority": {
     "heading": "Priority levels",
@@ -101,25 +102,25 @@
   "pages": {
     "requestHelp": {
       "title": "Request Help",
-      "subtitle": "Start by selecting the affected location in India. Full request submission and triage features will be connected in a future step.",
+      "subtitle": "Select your location and describe the emergency to request coordinated relief.",
       "locationSectionTitle": "1. Affected location",
       "locationSectionBody": "Select any of India’s 28 states or 8 union territories. The city list updates automatically and supports an “Other” option for unlisted villages or towns.",
       "detailsSectionTitle": "2. Emergency details",
-      "detailsSectionBody": "Incident category, number of people affected, urgency selection, contact details, and submission controls will be added in a subsequent step.",
-      "submissionDisabledNote": "Form submission is not active in this foundational step. If you need immediate help, call 112."
+      "detailsSectionBody": "Choose the number of people affected, emergency flags, contact number, and map pin before submitting.",
+      "submissionDisabledNote": "If you need immediate life-saving help, call 112 first."
     },
     "myRequests": {
       "title": "My Requests",
       "subtitle": "Review and follow updates on emergency assistance requests tied to your account.",
       "emptyTitle": "No requests to display",
-      "emptyBody": "Submitted requests will appear here once accounts and persistent storage are enabled in a later step.",
+      "emptyBody": "Requests you submit will appear here with live status updates.",
       "emptyAction": "Go to Request Help"
     },
     "alerts": {
       "title": "Alerts",
       "subtitle": "Flood warnings, evacuation advisories, and regional safety notices.",
       "emptyTitle": "No active alerts loaded",
-      "emptyBody": "Live alert feeds are not connected yet. Refer to official government channels and call 112 during an emergency.",
+      "emptyBody": "No active alerts match your selected location right now. Refer to official channels and call 112 in an emergency.",
       "emptyAction": "Return Home"
     },
     "shelters": {
@@ -127,22 +128,22 @@
       "subtitle": "Verified relief camps, medical posts, and accessible evacuation routes across India.",
       "filterTitle": "Filter by location",
       "emptyTitle": "No shelter records available",
-      "emptyBody": "Relief shelter directories and route status updates will appear here once data integration is added.",
+      "emptyBody": "No relief shelters match this filter right now. Check nearby cities or try again shortly.",
       "emptyAction": "Request Help"
     },
     "missingPersons": {
       "title": "Missing Persons",
       "subtitle": "Coordinate reports for missing and found individuals during disasters.",
       "emptyTitle": "No missing person reports",
-      "emptyBody": "Report submission and verified search records will be enabled in a future step with account verification.",
+      "emptyBody": "No verified missing person listings match your current search.",
       "emptyAction": "Return Home"
     },
     "liveMap": {
       "title": "Live Map",
       "subtitle": "Shared geographic view of requests, shelters, and affected zones.",
-      "emptyTitle": "Map layer not connected yet",
-      "emptyBody": "Interactive mapping, flood overlays, and real-time pins will be integrated in a later step. No mock coordinates are shown here.",
-      "legendTitle": "Planned marker priority legend"
+      "emptyTitle": "No map pins to display",
+      "emptyBody": "Pins for active requests, shelters, and verified road reports appear here when available.",
+      "legendTitle": "Marker priority legend"
     },
     "coordinator": {
       "title": "Coordinator Dashboard",
@@ -155,7 +156,7 @@
       },
       "queueTitle": "Incoming request queue",
       "emptyTitle": "Queue is empty",
-      "emptyBody": "Live dispatch data, team assignments, and coordinator authentication will be added in later steps. No sample figures are displayed."
+      "emptyBody": "No incoming requests match your current scope and filters."
     },
     "admin": {
       "title": "Admin",
@@ -166,7 +167,7 @@
         "alertsConfig": "Alert broadcast settings",
         "alertsConfigBody": "Official feed connections and regional notification rules will be configured here.",
         "sheltersConfig": "Shelter directory management",
-        "sheltersConfigBody": "Tools for verifying, opening, and updating relief camp capacities will be added in a future step."
+        "sheltersConfigBody": "Manage verified relief camps, water supplies, and capacity updates from the Coordinator Dashboard."
       },
       "emptyNote": "Not configured yet"
     }
@@ -1569,10 +1570,11 @@
     "notFoundTitle": "Page not found",
     "notFoundBody": "The page you are looking for does not exist or has been moved.",
     "backHome": "Back to Home",
-    "comingSoon": "Available in a later step",
+    "comingSoon": "Currently unavailable",
     "cancel": "Cancel",
     "errorTitle": "Something went wrong",
     "errorBody": "An unexpected error occurred. Please reload the page to try again.",
-    "reloadPage": "Reload page"
+    "reloadPage": "Reload page",
+    "loading": "Loading page..."
   }
 }

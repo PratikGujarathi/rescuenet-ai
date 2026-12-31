@@ -1025,55 +1025,94 @@ export function MissionControlPage() {
                   {t('copilot.emptyResults')}
                 </div>
               ) : viewMode === 'table' ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm border-collapse">
-                    <thead>
-                      <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
-                        <th className="py-2 pr-3">{t('copilot.columns.ref')}</th>
-                        <th className="py-2 pr-3">{t('copilot.columns.item')}</th>
-                        <th className="py-2 pr-3">{t('copilot.columns.status')}</th>
-                        <th className="py-2 pr-3">{t('copilot.columns.details')}</th>
-                        <th className="py-2 text-right print:hidden">{t('copilot.columns.link')}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {readResult.items.map((item) => (
-                        <tr key={item.id} className="hover:bg-slate-50">
-                          <td className="py-2.5 pr-3 font-mono text-xs text-slate-600 whitespace-nowrap">
-                            {item.ref ?? '—'}
-                          </td>
-                          <td className="py-2.5 pr-3">
-                            <div className="font-medium text-slate-900">{item.title}</div>
-                            <div className="text-xs text-slate-500">{item.subtitle}</div>
-                          </td>
-                          <td className="py-2.5 pr-3 whitespace-nowrap">
-                            {item.badge && (
-                              <span
-                                className={`inline-block rounded border px-2 py-0.5 text-xs font-medium ${
-                                  BADGE_CLASSES[item.badgeTone ?? 'slate']
-                                }`}
-                              >
-                                {item.badge}
-                              </span>
+                <>
+                  <div className="md:hidden grid grid-cols-1 gap-3">
+                    {readResult.items.map((item) => (
+                      <div
+                        key={item.id}
+                        className="rounded-lg border border-slate-200 bg-slate-50/50 p-3.5 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            {item.ref && (
+                              <div className="font-mono text-[11px] text-slate-500">{item.ref}</div>
                             )}
-                          </td>
-                          <td className="py-2.5 pr-3 text-xs text-slate-600">
-                            {item.meta?.join(' · ') || '—'}
-                          </td>
-                          <td className="py-2.5 text-right whitespace-nowrap print:hidden">
-                            <Link
-                              to={item.linkTo}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
+                            <div className="font-semibold text-sm text-slate-900">{item.title}</div>
+                            <div className="text-xs text-slate-500">{item.subtitle}</div>
+                          </div>
+                          {item.badge && (
+                            <span
+                              className={`rounded border px-1.5 py-0.5 text-[11px] font-medium shrink-0 ${
+                                BADGE_CLASSES[item.badgeTone ?? 'slate']
+                              }`}
                             >
-                              {t('copilot.openRecord')}
-                              <ExternalLink className="w-3 h-3" />
-                            </Link>
-                          </td>
+                              {item.badge}
+                            </span>
+                          )}
+                        </div>
+                        {item.meta && item.meta.length > 0 && (
+                          <div className="text-xs text-slate-600">{item.meta.join(' · ')}</div>
+                        )}
+                        <Link
+                          to={item.linkTo}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline print:hidden"
+                        >
+                          {t('copilot.openRecord')}
+                          <ExternalLink className="w-3 h-3" />
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-sm border-collapse">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+                          <th className="py-2 pr-3">{t('copilot.columns.ref')}</th>
+                          <th className="py-2 pr-3">{t('copilot.columns.item')}</th>
+                          <th className="py-2 pr-3">{t('copilot.columns.status')}</th>
+                          <th className="py-2 pr-3">{t('copilot.columns.details')}</th>
+                          <th className="py-2 text-right print:hidden">{t('copilot.columns.link')}</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {readResult.items.map((item) => (
+                          <tr key={item.id} className="hover:bg-slate-50">
+                            <td className="py-2.5 pr-3 font-mono text-xs text-slate-600 whitespace-nowrap">
+                              {item.ref ?? '—'}
+                            </td>
+                            <td className="py-2.5 pr-3">
+                              <div className="font-medium text-slate-900">{item.title}</div>
+                              <div className="text-xs text-slate-500">{item.subtitle}</div>
+                            </td>
+                            <td className="py-2.5 pr-3 whitespace-nowrap">
+                              {item.badge && (
+                                <span
+                                  className={`inline-block rounded border px-2 py-0.5 text-xs font-medium ${
+                                    BADGE_CLASSES[item.badgeTone ?? 'slate']
+                                  }`}
+                                >
+                                  {item.badge}
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-2.5 pr-3 text-xs text-slate-600">
+                              {item.meta?.join(' · ') || '—'}
+                            </td>
+                            <td className="py-2.5 text-right whitespace-nowrap print:hidden">
+                              <Link
+                                to={item.linkTo}
+                                className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
+                              >
+                                {t('copilot.openRecord')}
+                                <ExternalLink className="w-3 h-3" />
+                              </Link>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {readResult.items.map((item) => (

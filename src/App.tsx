@@ -1,21 +1,45 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { Loader2 } from 'lucide-react';
 import { AppLayout } from './components/layout/AppLayout';
 import { RequireAuth, RequireRole } from './components/auth/RouteGuards';
 import { HomePage } from './pages/HomePage';
-import { LoginPage } from './pages/LoginPage';
-import { RequestHelpPage } from './pages/RequestHelpPage';
-import { MyRequestsPage } from './pages/MyRequestsPage';
-import { AlertsPage } from './pages/AlertsPage';
-import { SheltersPage } from './pages/SheltersPage';
-import { MissingPersonsPage } from './pages/MissingPersonsPage';
-import { LiveMapPage } from './pages/LiveMapPage';
-import { ApplyCoordinatorPage } from './pages/ApplyCoordinatorPage';
-import { CoordinatorPage } from './pages/CoordinatorPage';
-import { AdminPage } from './pages/AdminPage';
-import { SimulatorPage } from './pages/SimulatorPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
+const LoginPage = lazy(() =>
+  import('./pages/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const RequestHelpPage = lazy(() =>
+  import('./pages/RequestHelpPage').then((m) => ({ default: m.RequestHelpPage }))
+);
+const MyRequestsPage = lazy(() =>
+  import('./pages/MyRequestsPage').then((m) => ({ default: m.MyRequestsPage }))
+);
+const AlertsPage = lazy(() =>
+  import('./pages/AlertsPage').then((m) => ({ default: m.AlertsPage }))
+);
+const SheltersPage = lazy(() =>
+  import('./pages/SheltersPage').then((m) => ({ default: m.SheltersPage }))
+);
+const MissingPersonsPage = lazy(() =>
+  import('./pages/MissingPersonsPage').then((m) => ({ default: m.MissingPersonsPage }))
+);
+const LiveMapPage = lazy(() =>
+  import('./pages/LiveMapPage').then((m) => ({ default: m.LiveMapPage }))
+);
+const ApplyCoordinatorPage = lazy(() =>
+  import('./pages/ApplyCoordinatorPage').then((m) => ({ default: m.ApplyCoordinatorPage }))
+);
+const CoordinatorPage = lazy(() =>
+  import('./pages/CoordinatorPage').then((m) => ({ default: m.CoordinatorPage }))
+);
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage }))
+);
+const SimulatorPage = lazy(() =>
+  import('./pages/SimulatorPage').then((m) => ({ default: m.SimulatorPage }))
+);
 const DigitalTwinPage = lazy(() =>
   import('./pages/DigitalTwinPage').then((m) => ({ default: m.DigitalTwinPage }))
 );
@@ -23,18 +47,47 @@ const MissionControlPage = lazy(() =>
   import('./pages/MissionControlPage').then((m) => ({ default: m.MissionControlPage }))
 );
 
+function LazyRoute({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <Suspense
+      fallback={
+        <div
+          role="status"
+          aria-live="polite"
+          className="py-16 flex flex-col items-center justify-center gap-3 text-slate-600"
+        >
+          <Loader2 className="w-7 h-7 animate-spin text-navy-800" aria-hidden="true" />
+          <p className="text-sm font-medium">{t('common.loading')}</p>
+        </div>
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />
-          <Route path="login" element={<LoginPage />} />
+          <Route
+            path="login"
+            element={
+              <LazyRoute>
+                <LoginPage />
+              </LazyRoute>
+            }
+          />
           <Route
             path="request-help"
             element={
               <RequireAuth>
-                <RequestHelpPage />
+                <LazyRoute>
+                  <RequestHelpPage />
+                </LazyRoute>
               </RequireAuth>
             }
           />
@@ -42,7 +95,9 @@ export default function App() {
             path="my-requests"
             element={
               <RequireAuth>
-                <MyRequestsPage />
+                <LazyRoute>
+                  <MyRequestsPage />
+                </LazyRoute>
               </RequireAuth>
             }
           />
@@ -50,7 +105,9 @@ export default function App() {
             path="alerts"
             element={
               <RequireAuth>
-                <AlertsPage />
+                <LazyRoute>
+                  <AlertsPage />
+                </LazyRoute>
               </RequireAuth>
             }
           />
@@ -58,7 +115,9 @@ export default function App() {
             path="shelters"
             element={
               <RequireAuth>
-                <SheltersPage />
+                <LazyRoute>
+                  <SheltersPage />
+                </LazyRoute>
               </RequireAuth>
             }
           />
@@ -66,7 +125,9 @@ export default function App() {
             path="missing-persons"
             element={
               <RequireAuth>
-                <MissingPersonsPage />
+                <LazyRoute>
+                  <MissingPersonsPage />
+                </LazyRoute>
               </RequireAuth>
             }
           />
@@ -74,7 +135,9 @@ export default function App() {
             path="live-map"
             element={
               <RequireAuth>
-                <LiveMapPage />
+                <LazyRoute>
+                  <LiveMapPage />
+                </LazyRoute>
               </RequireAuth>
             }
           />
@@ -82,7 +145,9 @@ export default function App() {
             path="apply-coordinator"
             element={
               <RequireAuth>
-                <ApplyCoordinatorPage />
+                <LazyRoute>
+                  <ApplyCoordinatorPage />
+                </LazyRoute>
               </RequireAuth>
             }
           />
@@ -91,7 +156,9 @@ export default function App() {
             element={
               <RequireAuth>
                 <RequireRole allowed={['coordinator', 'admin']} showApplyCta>
-                  <CoordinatorPage />
+                  <LazyRoute>
+                    <CoordinatorPage />
+                  </LazyRoute>
                 </RequireRole>
               </RequireAuth>
             }
@@ -101,7 +168,9 @@ export default function App() {
             element={
               <RequireAuth>
                 <RequireRole allowed={['admin']}>
-                  <AdminPage />
+                  <LazyRoute>
+                    <AdminPage />
+                  </LazyRoute>
                 </RequireRole>
               </RequireAuth>
             }
@@ -111,7 +180,9 @@ export default function App() {
             element={
               <RequireAuth>
                 <RequireRole allowed={['admin']}>
-                  <SimulatorPage />
+                  <LazyRoute>
+                    <SimulatorPage />
+                  </LazyRoute>
                 </RequireRole>
               </RequireAuth>
             }
@@ -121,15 +192,9 @@ export default function App() {
             element={
               <RequireAuth>
                 <RequireRole allowed={['coordinator', 'admin']} showApplyCta>
-                  <Suspense
-                    fallback={
-                      <div className="p-12 text-center text-sm text-slate-600">
-                        Loading Digital Twin...
-                      </div>
-                    }
-                  >
+                  <LazyRoute>
                     <DigitalTwinPage />
-                  </Suspense>
+                  </LazyRoute>
                 </RequireRole>
               </RequireAuth>
             }
@@ -139,15 +204,9 @@ export default function App() {
             element={
               <RequireAuth>
                 <RequireRole allowed={['coordinator', 'admin']} showApplyCta>
-                  <Suspense
-                    fallback={
-                      <div className="p-12 text-center text-sm text-slate-600">
-                        Loading Mission Control...
-                      </div>
-                    }
-                  >
+                  <LazyRoute>
                     <MissionControlPage />
-                  </Suspense>
+                  </LazyRoute>
                 </RequireRole>
               </RequireAuth>
             }

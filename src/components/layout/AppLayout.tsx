@@ -161,6 +161,12 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F6F9] text-slate-900">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-navy-900 focus:text-white focus:text-sm focus:font-semibold focus:shadow-lg"
+      >
+        {t('nav.skipToContent')}
+      </a>
       <EmergencyBanner />
 
       <header className="sticky top-0 z-40 bg-navy-900 text-white border-b border-white/10 shadow-sm">
@@ -292,7 +298,11 @@ export function AppLayout() {
 
       <EscalationBanner />
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-10 pb-24 lg:pb-12">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-10 pb-24 lg:pb-12 focus:outline-none"
+      >
         <Outlet />
       </main>
 

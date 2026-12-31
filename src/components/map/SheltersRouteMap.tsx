@@ -120,7 +120,7 @@ export function SheltersRouteMap({
     const map = L.map(el, {
       center: INDIA_CENTER,
       zoom: INDIA_DEFAULT_ZOOM,
-      scrollWheelZoom: true,
+      scrollWheelZoom: false,
       dragging: true,
       zoomControl: true,
       attributionControl: true,

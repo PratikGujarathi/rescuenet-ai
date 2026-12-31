@@ -1062,7 +1062,45 @@ export function SimulatorPage() {
           </h2>
           <span className="text-xs text-slate-500">{t('simulator.formulaNote')}</span>
         </div>
-        <div className="overflow-x-auto">
+        <div className="md:hidden divide-y divide-slate-200">
+          {result.resources.map((row) => (
+            <div key={row.resourceType} className="p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-slate-900">
+                  {t(`resources.types.${row.resourceType}`)}
+                </span>
+                <span
+                  className={`inline-block px-2 py-0.5 rounded text-xs font-bold border ${
+                    row.level === 'shortage'
+                      ? 'bg-red-50 text-red-800 border-red-200'
+                      : row.level === 'low'
+                      ? 'bg-amber-50 text-amber-800 border-amber-200'
+                      : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  }`}
+                >
+                  {t(`shortage.levels.${row.level}`)}
+                </span>
+              </div>
+              <dl className="grid grid-cols-3 gap-2 text-xs">
+                <div>
+                  <dt className="text-slate-500">{t('simulator.colNeed')}</dt>
+                  <dd className="font-semibold tabular-nums text-slate-900">{row.need}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">{t('simulator.colAvailable')}</dt>
+                  <dd className="font-semibold tabular-nums text-slate-900">{row.available}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">{t('simulator.colGap')}</dt>
+                  <dd className="font-bold tabular-nums text-red-700">
+                    {row.gap > 0 ? row.gap : '—'}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          ))}
+        </div>
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs sm:text-sm border-collapse">
             <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
               <tr>
@@ -1129,7 +1167,50 @@ export function SimulatorPage() {
           </div>
         )}
 
-        <div className="overflow-x-auto mt-2">
+        <div className="md:hidden divide-y divide-slate-200 mt-2">
+          {result.shelters.map((s) => (
+            <div key={s.id} className="p-4 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-sm font-semibold text-slate-900">{s.name}</span>
+                <span
+                  className={`inline-block px-2 py-0.5 rounded text-xs font-bold border shrink-0 ${
+                    s.overcrowded
+                      ? 'bg-red-50 text-red-800 border-red-200'
+                      : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  }`}
+                >
+                  {s.overcrowded ? t('simulator.shelterOvercrowded') : t('simulator.shelterOk')}
+                </span>
+              </div>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                <div>
+                  <dt className="text-slate-500">{t('simulator.colBefore')}</dt>
+                  <dd className="font-semibold tabular-nums">{s.beforeOccupancyPct}%</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">{t('simulator.colAdded')}</dt>
+                  <dd className="font-semibold tabular-nums">+{s.addedPeople}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">{t('simulator.colAfter')}</dt>
+                  <dd className="font-bold tabular-nums">
+                    {s.afterOccupancyPct}% ({s.afterOccupied}/{s.capacity})
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">{t('simulator.colFreeLeft')}</dt>
+                  <dd className="font-semibold tabular-nums">{s.freeRemaining}</dd>
+                </div>
+              </dl>
+            </div>
+          ))}
+          {result.shelters.length === 0 && (
+            <p className="py-6 px-4 text-center text-sm text-slate-500">
+              {t('simulator.noSheltersInput')}
+            </p>
+          )}
+        </div>
+        <div className="hidden md:block overflow-x-auto mt-2">
           <table className="w-full text-left text-xs sm:text-sm border-collapse">
             <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
               <tr>
@@ -1227,7 +1308,38 @@ export function SimulatorPage() {
             {t('simulator.redistributionTitle')}
           </h2>
         </div>
-        <div className="overflow-x-auto">
+        <div className="md:hidden divide-y divide-slate-200">
+          {result.transfers.map((tx) => (
+            <div key={tx.id} className="p-4 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">
+                    {t(`resources.types.${tx.resourceType}`)} ×{' '}
+                    <span className="tabular-nums">{tx.quantity}</span>
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    {tx.fromName} → {tx.toAreaName} ({tx.distanceKm} km)
+                  </p>
+                </div>
+                {tx.routeMayBeBlocked ? (
+                  <span className="inline-block px-2 py-0.5 rounded bg-red-50 text-red-800 border border-red-200 text-xs font-bold shrink-0">
+                    {t('simulator.routeMayBeBlocked')}
+                  </span>
+                ) : (
+                  <span className="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold shrink-0">
+                    {t('simulator.routeClear')}
+                  </span>
+                )}
+              </div>
+            </div>
+          ))}
+          {result.transfers.length === 0 && (
+            <p className="py-6 px-4 text-center text-sm text-slate-500">
+              {t('simulator.noTransfers')}
+            </p>
+          )}
+        </div>
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs sm:text-sm border-collapse">
             <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
               <tr>

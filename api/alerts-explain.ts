@@ -60,9 +60,10 @@ async function verifyFirebaseIdToken(idToken: string, firebaseApiKey: string): P
       return false;
     }
     const data = (await res.json()) as {
-      users?: Array<{ localId?: string }>;
+      users?: Array<{ localId?: string; emailVerified?: boolean }>;
     };
-    return Boolean(data.users?.[0]?.localId);
+    const user = data.users?.[0];
+    return Boolean(user?.localId && user.emailVerified === true);
   } finally {
     clearTimeout(timer);
   }

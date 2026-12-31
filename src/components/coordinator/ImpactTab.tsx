@@ -932,65 +932,104 @@ export function ImpactTab({
               <p className="text-xs text-slate-600">{t('impact.levelThresholds')}</p>
 
               {result.areas.length > 0 && (
-                <div className="overflow-x-auto border border-slate-200 rounded-lg">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
-                      <tr>
-                        <th className="py-2.5 px-3 font-semibold">
-                          {t('impact.breakdown.area')}
-                        </th>
-                        <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">
-                          {t('impact.breakdown.people')} (/30)
-                        </th>
-                        <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">
-                          {t('impact.breakdown.critical')} (/25)
-                        </th>
-                        <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">
-                          {t('impact.breakdown.collapseOrFire')} (/20)
-                        </th>
-                        <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">
-                          {t('impact.breakdown.blockedRoads')} (/15)
-                        </th>
-                        <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">
-                          {t('impact.breakdown.disruptions')} (/10)
-                        </th>
-                        <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">
-                          {t('impact.breakdown.total')} (/100)
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200">
-                      {result.areas.map((area) => (
-                        <tr key={area.id} className="hover:bg-slate-50/70">
-                          <td className="py-2 px-3 font-medium text-slate-900">
+                <>
+                  <div className="md:hidden divide-y divide-slate-200 border border-slate-200 rounded-lg">
+                    {result.areas.map((area) => (
+                      <div key={area.id} className="p-3 space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-slate-900">
                             {area.areaName}{' '}
-                            <span className="text-slate-500 font-normal">
-                              ({area.city})
-                            </span>
-                          </td>
-                          <td className="py-2 px-3 text-right tabular-nums">
-                            {area.breakdown.people}
-                          </td>
-                          <td className="py-2 px-3 text-right tabular-nums">
-                            {area.breakdown.critical}
-                          </td>
-                          <td className="py-2 px-3 text-right tabular-nums">
-                            {area.breakdown.collapseOrFire}
-                          </td>
-                          <td className="py-2 px-3 text-right tabular-nums">
-                            {area.breakdown.blockedRoads}
-                          </td>
-                          <td className="py-2 px-3 text-right tabular-nums">
-                            {area.breakdown.disruptions}
-                          </td>
-                          <td className="py-2 px-3 text-right font-bold text-slate-900 tabular-nums">
-                            {area.breakdown.total}
-                          </td>
+                            <span className="text-slate-500 font-normal">({area.city})</span>
+                          </span>
+                          <span className="font-bold text-slate-900 tabular-nums shrink-0">
+                            {area.breakdown.total}/100
+                          </span>
+                        </div>
+                        <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-slate-600">
+                          <div className="flex justify-between gap-1">
+                            <dt>{t('impact.breakdown.people')}</dt>
+                            <dd className="tabular-nums font-medium">{area.breakdown.people}/30</dd>
+                          </div>
+                          <div className="flex justify-between gap-1">
+                            <dt>{t('impact.breakdown.critical')}</dt>
+                            <dd className="tabular-nums font-medium">{area.breakdown.critical}/25</dd>
+                          </div>
+                          <div className="flex justify-between gap-1">
+                            <dt>{t('impact.breakdown.collapseOrFire')}</dt>
+                            <dd className="tabular-nums font-medium">{area.breakdown.collapseOrFire}/20</dd>
+                          </div>
+                          <div className="flex justify-between gap-1">
+                            <dt>{t('impact.breakdown.blockedRoads')}</dt>
+                            <dd className="tabular-nums font-medium">{area.breakdown.blockedRoads}/15</dd>
+                          </div>
+                          <div className="flex justify-between gap-1">
+                            <dt>{t('impact.breakdown.disruptions')}</dt>
+                            <dd className="tabular-nums font-medium">{area.breakdown.disruptions}/10</dd>
+                          </div>
+                        </dl>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-lg">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
+                        <tr>
+                          <th className="py-2.5 px-3 font-semibold">
+                            {t('impact.breakdown.area')}
+                          </th>
+                          <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">
+                            {t('impact.breakdown.people')} (/30)
+                          </th>
+                          <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">
+                            {t('impact.breakdown.critical')} (/25)
+                          </th>
+                          <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">
+                            {t('impact.breakdown.collapseOrFire')} (/20)
+                          </th>
+                          <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">
+                            {t('impact.breakdown.blockedRoads')} (/15)
+                          </th>
+                          <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">
+                            {t('impact.breakdown.disruptions')} (/10)
+                          </th>
+                          <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">
+                            {t('impact.breakdown.total')} (/100)
+                          </th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {result.areas.map((area) => (
+                          <tr key={area.id} className="hover:bg-slate-50/70">
+                            <td className="py-2 px-3 font-medium text-slate-900">
+                              {area.areaName}{' '}
+                              <span className="text-slate-500 font-normal">
+                                ({area.city})
+                              </span>
+                            </td>
+                            <td className="py-2 px-3 text-right tabular-nums">
+                              {area.breakdown.people}
+                            </td>
+                            <td className="py-2 px-3 text-right tabular-nums">
+                              {area.breakdown.critical}
+                            </td>
+                            <td className="py-2 px-3 text-right tabular-nums">
+                              {area.breakdown.collapseOrFire}
+                            </td>
+                            <td className="py-2 px-3 text-right tabular-nums">
+                              {area.breakdown.blockedRoads}
+                            </td>
+                            <td className="py-2 px-3 text-right tabular-nums">
+                              {area.breakdown.disruptions}
+                            </td>
+                            <td className="py-2 px-3 text-right font-bold text-slate-900 tabular-nums">
+                              {area.breakdown.total}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </div>
           </details>

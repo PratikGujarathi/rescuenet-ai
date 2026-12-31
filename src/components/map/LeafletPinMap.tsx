@@ -150,7 +150,7 @@ export function LeafletPinMap({
     const map = L.map(el, {
       center: initialCenter,
       zoom: initialZoom,
-      scrollWheelZoom: interactive,
+      scrollWheelZoom: false,
       dragging: true,
       zoomControl: true,
       attributionControl: true,

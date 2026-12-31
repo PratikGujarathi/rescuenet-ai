@@ -17,8 +17,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return { hasError: true };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error('Application error boundary caught:', error, info);
+  componentDidCatch(error: Error, _info: ErrorInfo): void {
+    console.error('Application error boundary caught:', error.name, error.message);
   }
 
   render() {
