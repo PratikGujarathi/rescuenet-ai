@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 // Helper to extract and evaluate pure emergency helper code from a TS source file
 // so we verify BOTH src/lib/emergencySafetyTexts.ts and api/chat.ts directly.
 function loadApiChatEmergencyHelpers() {
-  const source = fs.readFileSync('api/chat.ts', 'utf8');
+  const source = fs.readFileSync('server/handlers/chat.ts', 'utf8');
   const start = source.indexOf('type EmergencyType =');
   const end = source.indexOf('const ALLOWED_ROUTES =');
   const detStart = source.indexOf('function detectEmergency(text: string): boolean');
@@ -13,9 +13,9 @@ function loadApiChatEmergencyHelpers() {
   const shStart = source.indexOf('function detectSelfHarm(text: string): boolean');
   const shEnd = source.indexOf('function detectEmergency(text: string): boolean');
 
-  assert(start !== -1 && end !== -1, 'Could not find emergency block in api/chat.ts');
-  assert(detStart !== -1 && detEnd !== -1, 'Could not find detectEmergency in api/chat.ts');
-  assert(shStart !== -1 && shEnd !== -1, 'Could not find detectSelfHarm in api/chat.ts');
+  assert(start !== -1 && end !== -1, 'Could not find emergency block in server/handlers/chat.ts');
+  assert(detStart !== -1 && detEnd !== -1, 'Could not find detectEmergency in server/handlers/chat.ts');
+  assert(shStart !== -1 && shEnd !== -1, 'Could not find detectSelfHarm in server/handlers/chat.ts');
 
   const snippet = [
     source.slice(start, end),

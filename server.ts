@@ -3,21 +3,7 @@ import fs from 'fs';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import healthHandler from './api/health.ts';
-import analyzeHandler from './api/analyze.ts';
-import matchReasonHandler from './api/match-reason.ts';
-import alertsHandler from './api/alerts.ts';
-import alertsExplainHandler from './api/alerts-explain.ts';
-import routeHandler from './api/route.ts';
-import shortageAdviceHandler from './api/shortage-advice.ts';
-import forecastBriefingHandler from './api/forecast-briefing.ts';
-import impactSummaryHandler from './api/impact-summary.ts';
-import simulateHandler from './api/simulate.ts';
-import twinMapHandler from './api/twin-map.ts';
-import twinAnalyzeHandler from './api/twin-analyze.ts';
-import copilotHandler from './api/copilot.ts';
-import chatHandler from './api/chat.ts';
-import type { ApiRequest, ApiResponse } from './api/_types.ts';
+import { dispatchApiRequest, type RoutableApiRequest, type RoutableApiResponse } from './server/router.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -44,157 +30,12 @@ app.use((err: unknown, req: express.Request, res: express.Response, next: expres
   next(err);
 });
 
-// Mount Vercel-style /api handlers through a thin Express adapter
-app.all('/api/health', (req, res) => {
-  healthHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
-});
-
-app.all('/api/analyze', async (req, res) => {
-  try {
-    await analyzeHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
-  } catch (error) {
-    console.error('Unhandled /api/analyze error:', error instanceof Error ? error.message : String(error));
-    if (!res.headersSent) {
-      res.status(500).json({ error: 'Internal server error' });
-    }
-  }
-});
-
-app.all('/api/match-reason', async (req, res) => {
-  try {
-    await matchReasonHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
-  } catch (error) {
-    console.error('Unhandled /api/match-reason error:', error instanceof Error ? error.message : String(error));
-    if (!res.headersSent) {
-      res.status(500).json({ error: 'Internal server error' });
-    }
-  }
-});
-
-app.all('/api/alerts', async (req, res) => {
-  try {
-    await alertsHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
-  } catch (error) {
-    console.error('Unhandled /api/alerts error:', error instanceof Error ? error.message : String(error));
-    if (!res.headersSent) {
-      res.status(500).json({ error: 'Internal server error' });
-    }
-  }
-});
-
-app.all('/api/alerts-explain', async (req, res) => {
-  try {
-    await alertsExplainHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
-  } catch (error) {
-    console.error('Unhandled /api/alerts-explain error:', error instanceof Error ? error.message : String(error));
-    if (!res.headersSent) {
-      res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
-    }
-  }
-});
-
-app.all('/api/route', async (req, res) => {
-  try {
-    await routeHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
-  } catch (error) {
-    console.error('Unhandled /api/route error:', error instanceof Error ? error.message : String(error));
-    if (!res.headersSent) {
-      res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
-    }
-  }
-});
-
-app.all('/api/shortage-advice', async (req, res) => {
-  try {
-    await shortageAdviceHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
-  } catch (error) {
-    console.error('Unhandled /api/shortage-advice error:', error instanceof Error ? error.message : String(error));
-    if (!res.headersSent) {
-      res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
-    }
-  }
-});
-
-app.all('/api/forecast-briefing', async (req, res) => {
-  try {
-    await forecastBriefingHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
-  } catch (error) {
-    console.error('Unhandled /api/forecast-briefing error:', error instanceof Error ? error.message : String(error));
-    if (!res.headersSent) {
-      res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
-    }
-  }
-});
-
-app.all('/api/impact-summary', async (req, res) => {
-  try {
-    await impactSummaryHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
-  } catch (error) {
-    console.error('Unhandled /api/impact-summary error:', error instanceof Error ? error.message : String(error));
-    if (!res.headersSent) {
-      res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
-    }
-  }
-});
-
-app.all('/api/simulate', async (req, res) => {
-  try {
-    await simulateHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
-  } catch (error) {
-    console.error('Unhandled /api/simulate error:', error instanceof Error ? error.message : String(error));
-    if (!res.headersSent) {
-      res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
-    }
-  }
-});
-
-app.all('/api/twin-map', async (req, res) => {
-  try {
-    await twinMapHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
-  } catch (error) {
-    console.error('Unhandled /api/twin-map error:', error instanceof Error ? error.message : String(error));
-    if (!res.headersSent) {
-      res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
-    }
-  }
-});
-
-app.all('/api/twin-analyze', async (req, res) => {
-  try {
-    await twinAnalyzeHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
-  } catch (error) {
-    console.error('Unhandled /api/twin-analyze error:', error instanceof Error ? error.message : String(error));
-    if (!res.headersSent) {
-      res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
-    }
-  }
-});
-
-app.all('/api/copilot', async (req, res) => {
-  try {
-    await copilotHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
-  } catch (error) {
-    console.error('Unhandled /api/copilot error:', error instanceof Error ? error.message : String(error));
-    if (!res.headersSent) {
-      res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
-    }
-  }
-});
-
-app.all('/api/chat', async (req, res) => {
-  try {
-    await chatHandler(req as unknown as ApiRequest, res as unknown as ApiResponse);
-  } catch (error) {
-    console.error('Unhandled /api/chat error:', error instanceof Error ? error.message : String(error));
-    if (!res.headersSent) {
-      res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
-    }
-  }
-});
-
-// Return JSON 404 for unknown /api routes
-app.all(/^\/api\/.*/, (_req, res) => {
-  res.status(404).json({ error: 'API route not found' });
+// Mount all /api handlers through the exact same router used by Vercel (api/index.ts)
+app.all(/^\/api(?:\/.*)?$/, async (req, res) => {
+  await dispatchApiRequest(
+    req as unknown as RoutableApiRequest,
+    res as unknown as RoutableApiResponse
+  );
 });
 
 async function startServer() {
@@ -225,7 +66,7 @@ async function startServer() {
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
-    app.get(/^\/(?!api\/).*/, (_req, res) => {
+    app.get(/^\/(?!api(?:\/|$)).*/, (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }
